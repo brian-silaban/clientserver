@@ -4,8 +4,8 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: '#FAF8F5',
-        subtle: '#F3F0EA',
+        paper: '#121316',
+        subtle: '#22252B',
         charcoal: {
           DEFAULT: '#121316',
           elevated: '#1A1C20',
@@ -14,21 +14,21 @@ export default {
         crimson: {
           DEFAULT: '#BE123C',
           hover: '#9F1239',
-          soft: '#FFE4E6',
+          soft: '#351420',
         },
         ambercine: {
-          DEFAULT: '#D97706',
-          soft: '#FEF3C7',
+          DEFAULT: '#F59E0B',
+          soft: '#33240F',
         },
         emeraldok: {
-          DEFAULT: '#15803D',
-          soft: '#DCFCE7',
+          DEFAULT: '#22C55E',
+          soft: '#122D1E',
         },
         ink: {
-          heading: '#1C1917',
-          body: '#44403C',
-          muted: '#78716C',
-          slate: '#1E293B',
+          heading: '#F5F5F4',
+          body: '#D6D3D1',
+          muted: '#A8A29E',
+          slate: '#E2E8F0',
         },
       },
       fontFamily: {

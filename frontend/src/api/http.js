@@ -3,6 +3,7 @@
  * Otomatis menyisipkan Bearer JWT dari localStorage dan menormalisasi respons error API.
  */
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8083/api/v1').replace(/\/+$/, '');
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1$/, '');
 const TOKEN_STORAGE_KEY = 'anicine_access_token';
 
 export class ApiError extends Error {
@@ -44,8 +45,12 @@ export async function apiRequest(path, options = {}) {
 
   let serializedBody;
   if (body !== null && body !== undefined) {
-    requestHeaders['Content-Type'] = 'application/json';
-    serializedBody = JSON.stringify(body);
+    if (body instanceof FormData) {
+      serializedBody = body;
+    } else {
+      requestHeaders['Content-Type'] = 'application/json';
+      serializedBody = JSON.stringify(body);
+    }
   }
 
   let response;
@@ -86,9 +91,10 @@ export async function apiRequest(path, options = {}) {
 export const http = {
   get: (path, options = {}) => apiRequest(path, { ...options, method: 'GET' }),
   post: (path, body = null, options = {}) => apiRequest(path, { ...options, method: 'POST', body }),
+  postForm: (path, formData, options = {}) => apiRequest(path, { ...options, method: 'POST', body: formData }),
   put: (path, body = null, options = {}) => apiRequest(path, { ...options, method: 'PUT', body }),
   patch: (path, body = null, options = {}) => apiRequest(path, { ...options, method: 'PATCH', body }),
   delete: (path, options = {}) => apiRequest(path, { ...options, method: 'DELETE' }),
 };
 
-export { API_BASE_URL, TOKEN_STORAGE_KEY };
+export { API_BASE_URL, API_ORIGIN, TOKEN_STORAGE_KEY };

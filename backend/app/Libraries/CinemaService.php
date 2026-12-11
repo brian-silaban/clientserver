@@ -6,17 +6,19 @@ use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use Config\Services;
 use Exception;
-use RuntimeException;
 
 /**
- * CinemaService
- * Adapter integrasi ke layanan bioskop Medan milik partner (Satria).
+ * CinemaService (Read-Only Adapter — AniCine v2.1)
+ *
+ * Adapter integrasi READ-ONLY ke layanan informasi bioskop Medan milik partner (NontonYuk / Satria).
+ * Seluruh fitur transaksional kursi/booking telah dihapus; layanan ini hanya menyajikan:
+ * - Daftar film anime yang sedang/akan tayang di bioskop Medan
+ * - Jadwal tayang (tanggal, jam WIB, estimasi harga tiket)
+ * - Informasi lokasi bioskop & studio di Kota Medan
  *
  * Mendukung 2 mode (Hybrid & Fail-Safe):
- * 1. EXTERNAL_API   : Target produksi — konsumsi REST API buatan Satria via HTTP (`cinema.api.baseURL`).
- * 2. LOCAL_FALLBACK : Mode sementara — READ-ONLY ke `db_bioskop` (TIDAK pernah menulis/mengubah
- *                     database milik Satria). Penguncian kursi AniCine disimpan mandiri di
- *                     `db_anitrack.anitrack.cinema_booking_seats`.
+ * 1. EXTERNAL_API   : Konsumsi endpoint publik REST API NontonYuk (`GET /movies`, `GET /showtimes`, `GET /studios`).
+ * 2. LOCAL_FALLBACK : Mode cadangan READ-ONLY ke `db_bioskop` lokal bila `cinema.api.baseURL` kosong atau server offline.
  */
 class CinemaService
 {
@@ -81,7 +83,7 @@ class CinemaService
     }
 
     /**
-     * Memeriksa status koneksi layanan bioskop (External REST API Satria atau Fallback Read-Only).
+     * Memeriksa status koneksi layanan informasi bioskop (External API NontonYuk vs Fallback Read-Only).
      */
     public function getStatus(): array
     {
@@ -91,7 +93,7 @@ class CinemaService
         if ($hasExternal) {
             try {
                 $client         = Services::curlrequest(['timeout' => 2]);
-                $response       = $client->get($this->externalBaseUrl . '/movies');
+                $response       = $client->get($this->externalBaseUrl . '/movies?limit=1');
                 $externalOnline = ($response->getStatusCode() === 200);
             } catch (Exception $e) {
                 $externalOnline = false;
@@ -110,43 +112,45 @@ class CinemaService
 
         return [
             'mode'            => $activeMode,
-            'external_url'    => $hasExternal ? $this->externalBaseUrl : '(Belum diatur — menunggu REST API Partner Satria)',
+            'external_url'    => $hasExternal ? $this->externalBaseUrl : '(Mode Lokal — kompatibel dengan API NontonYuk)',
             'external_online' => $externalOnline,
             'local_db_online' => $localOnline,
-            'partner_write'   => $activeMode === 'EXTERNAL_API' ? 'HTTP_PARTNER_API' : 'READ_ONLY_FALLBACK',
+            'partner_write'   => $activeMode === 'EXTERNAL_API' ? 'READ_ONLY_EXTERNAL_API' : 'READ_ONLY_LOCAL_FALLBACK',
             'city_target'     => 'Medan (Sumatera Utara)',
         ];
     }
 
     /**
-     * Mengambil daftar film bioskop. Untuk client publik, `animeOnly = true` menyaring
-     * agar hanya menampilkan anime yang dipetakan aktif di `anitrack.anime_cinema_map`.
+     * Mengambil daftar film bioskop (kompatibel kontrak `GET /api/movies?search=&limit=50` NontonYuk).
+     * Untuk client publik, `animeOnly = true` menyaring agar hanya menampilkan film anime terpetakan aktif.
      */
     public function getMovies(?string $search = null, bool $animeOnly = true): array
     {
         $movies = null;
 
+        // 1. Prioritas Utama: External REST API NontonYuk (data.movies)
         if ($this->externalBaseUrl !== '') {
             try {
                 $client = Services::curlrequest(['timeout' => 3]);
-                $url    = $this->externalBaseUrl . '/movies';
+                $query  = ['limit' => 50];
                 if ($search !== null && $search !== '') {
-                    $url .= '?q=' . urlencode($search);
+                    $query['search'] = $search;
                 }
 
-                $response = $client->get($url);
+                $response = $client->get($this->externalBaseUrl . '/movies?' . http_build_query($query));
                 if ($response->getStatusCode() === 200) {
                     $json = json_decode($response->getBody(), true);
-                    $data = $json['data'] ?? $json;
+                    $data = $json['data']['movies'] ?? $json['data'] ?? $json;
                     if (is_array($data)) {
                         $movies = $data;
                     }
                 }
             } catch (Exception $e) {
-                // Lanjut ke fallback read-only
+                // Lanjut ke fallback read-only lokal
             }
         }
 
+        // 2. Fallback Read-Only ke db_bioskop lokal
         if ($movies === null) {
             $builder = $this->getBioskopDb()->table('public.v_movies_lengkap_3nf');
             if ($search !== null && $search !== '') {
@@ -179,10 +183,11 @@ class CinemaService
                 continue;
             }
 
+            $movie['movie_id']         = $movieId;
             $movie['is_anime']         = $isAnime;
             $movie['matched_anime_id'] = $mapping ? (int) $mapping['anime_id'] : null;
             $movie['screening_status'] = $mapping['screening_status'] ?? null;
-            $movie['is_featured']      = $mapping ? (bool) $mapping['is_featured'] : false;
+            $movie['is_featured']      = $mapping ? ($mapping['is_featured'] === true || $mapping['is_featured'] === 't') : false;
             $result[]                  = $movie;
         }
 
@@ -190,8 +195,8 @@ class CinemaService
     }
 
     /**
-     * Mengambil jadwal tayang bioskop Medan dan menggabungkan hitungan kursi yang terkunci
-     * di `anitrack.cinema_booking_seats` secara real-time.
+     * Mengambil jadwal tayang bioskop Medan (READ-ONLY — tanpa data kursi/booking).
+     * Kompatibel penuh dengan respons `data.showtimes` milik API NontonYuk.
      */
     public function getShowtimes(
         ?int $movieId = null,
@@ -201,14 +206,14 @@ class CinemaService
     ): array {
         $mappedByCinemaId = $this->getMappedMoviesByCinemaId(true);
 
-        // Jika animeOnly aktif tetapi tidak ada anime yang dipetakan tayang, langsung kembalikan kosong
         if ($animeOnly && $mappedByCinemaId === []) {
             return [];
         }
 
-        $showtimes = null;
+        $showtimes    = null;
+        $fromExternal = false;
 
-        // 1. Prioritas Utama: External REST API Partner
+        // 1. Prioritas Utama: External REST API NontonYuk (GET /showtimes -> data.showtimes)
         if ($this->externalBaseUrl !== '') {
             try {
                 $client = Services::curlrequest(['timeout' => 3]);
@@ -228,9 +233,10 @@ class CinemaService
                 $response = $client->get($url);
                 if ($response->getStatusCode() === 200) {
                     $json = json_decode($response->getBody(), true);
-                    $data = $json['data'] ?? $json;
+                    $data = $json['data']['showtimes'] ?? $json['data'] ?? $json;
                     if (is_array($data)) {
-                        $showtimes = $data;
+                        $showtimes    = $data;
+                        $fromExternal = true;
                     }
                 }
             } catch (Exception $e) {
@@ -238,7 +244,7 @@ class CinemaService
             }
         }
 
-        // 2. Fallback Read-Only ke db_bioskop (JOIN langsung ke tabel asli milik Satria tanpa modifikasi)
+        // 2. Fallback Read-Only ke db_bioskop lokal (fokus jadwal, lokasi bioskop, studio, & harga)
         if ($showtimes === null) {
             $builder = $this->getBioskopDb()->table('public.showtimes sh')
                 ->select('
@@ -256,15 +262,10 @@ class CinemaService
                     st.kecamatan,
                     st.address,
                     st.studio_name,
-                    st.studio_type,
-                    st.capacity AS total_capacity,
-                    COUNT(bs.booking_seat_id) AS seats_booked,
-                    (st.capacity - COUNT(bs.booking_seat_id)) AS seats_available
+                    st.studio_type
                 ')
                 ->join('public.movies m', 'sh.movie_id = m.id')
-                ->join('public.studios st', 'sh.studio_id = st.studio_id')
-                ->join('public.booking_seats bs', 'sh.showtime_id = bs.showtime_id', 'left')
-                ->groupBy('sh.showtime_id, m.id, st.studio_id');
+                ->join('public.studios st', 'sh.studio_id = st.studio_id');
 
             if ($movieId !== null) {
                 $builder->where('sh.movie_id', $movieId);
@@ -277,18 +278,28 @@ class CinemaService
             }
 
             if ($cinemaName !== null && $cinemaName !== '') {
-                $builder->like('LOWER(st.cinema_name)', strtolower($cinemaName));
+                $builder->groupStart()
+                    ->like('LOWER(st.cinema_name)', strtolower($cinemaName))
+                    ->orLike('LOWER(st.kecamatan)', strtolower($cinemaName))
+                    ->groupEnd();
             }
 
             $showtimes = $builder
                 ->orderBy('sh.show_date', 'ASC')
                 ->orderBy('sh.start_time', 'ASC')
+                ->orderBy('st.cinema_name', 'ASC')
                 ->get()
                 ->getResultArray();
         }
 
-        // Ambil jumlah kursi aktif yang sudah dipesan melalui AniCine per showtime
-        $anicineBookedCounts = $this->getAnicineBookedCountsByShowtime();
+        // Bila berasal dari External API NontonYuk (yang tidak menyertakan `address` di /showtimes),
+        // perkaya alamat dari endpoint /studios agar kartu lokasi bioskop tetap lengkap.
+        $studioAddressById = [];
+        if ($fromExternal) {
+            foreach ($this->getStudios() as $st) {
+                $studioAddressById[(int) ($st['studio_id'] ?? 0)] = (string) ($st['address'] ?? '');
+            }
+        }
 
         $filtered = [];
         foreach ($showtimes as $row) {
@@ -299,209 +310,46 @@ class CinemaService
                 continue;
             }
 
-            if ($cinemaName !== null && $cinemaName !== '' && stripos((string) ($row['cinema_name'] ?? ''), $cinemaName) === false) {
-                continue;
+            if ($cinemaName !== null && $cinemaName !== '') {
+                $haystack = strtolower((string) ($row['cinema_name'] ?? '') . ' ' . (string) ($row['kecamatan'] ?? ''));
+                if (strpos($haystack, strtolower($cinemaName)) === false) {
+                    continue;
+                }
             }
 
-            $showtimeId     = (int) ($row['showtime_id'] ?? 0);
-            $partnerBooked  = (int) ($row['seats_booked'] ?? 0);
-            $anicineBooked  = $anicineBookedCounts[$showtimeId] ?? 0;
-            $totalCapacity  = (int) ($row['total_capacity'] ?? 0);
-            $combinedBooked = min($totalCapacity, $partnerBooked + $anicineBooked);
+            $studioId = (int) ($row['studio_id'] ?? 0);
+            $address  = trim((string) ($row['address'] ?? ''));
+            if ($address === '' && isset($studioAddressById[$studioId])) {
+                $address = $studioAddressById[$studioId];
+            }
 
-            $row['anime_id']         = $mapping ? (int) $mapping['anime_id'] : null;
-            $row['anime_title']      = $mapping['anime_title'] ?? ($row['movie_title'] ?? null);
-            $row['anime_image_url']  = $mapping['anime_image_url'] ?? null;
-            $row['screening_status'] = $mapping['screening_status'] ?? null;
-            $row['seats_booked']     = $combinedBooked;
-            $row['seats_available']  = max(0, $totalCapacity - $combinedBooked);
-
-            $filtered[] = $row;
+            $filtered[] = [
+                'showtime_id'      => (int) ($row['showtime_id'] ?? 0),
+                'movie_id'         => $rowMovieId,
+                'anime_id'         => $mapping ? (int) $mapping['anime_id'] : null,
+                'anime_title'      => $mapping['anime_title'] ?? ($row['movie_title'] ?? null),
+                'anime_image_url'  => $mapping['anime_image_url'] ?? null,
+                'movie_title'      => $row['movie_title'] ?? ($mapping['anime_title'] ?? null),
+                'screening_status' => $mapping['screening_status'] ?? null,
+                'age_rating'       => $row['age_rating'] ?? null,
+                'duration_minutes' => isset($row['duration_minutes']) ? (int) $row['duration_minutes'] : null,
+                'studio_id'        => $studioId,
+                'cinema_name'      => (string) ($row['cinema_name'] ?? 'Bioskop Medan'),
+                'kecamatan'        => (string) ($row['kecamatan'] ?? 'Medan'),
+                'address'          => $address !== '' ? $address : 'Kota Medan, Sumatera Utara',
+                'studio_name'      => (string) ($row['studio_name'] ?? ''),
+                'studio_type'      => (string) ($row['studio_type'] ?? 'Regular 2D'),
+                'show_date'        => (string) ($row['show_date'] ?? ''),
+                'start_time'       => (string) ($row['start_time'] ?? ''),
+                'ticket_price'     => (float) ($row['ticket_price'] ?? 0),
+            ];
         }
 
         return $filtered;
     }
 
     /**
-     * Mengambil detail satu jadwal tayang tertentu (hanya jika filmnya merupakan anime aktif).
-     */
-    public function getShowtimeDetail(int $showtimeId): ?array
-    {
-        $all = $this->getShowtimes(null, null, null, true);
-
-        foreach ($all as $showtime) {
-            if ((int) ($showtime['showtime_id'] ?? 0) === $showtimeId) {
-                return $showtime;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Mengambil peta kursi lengkap untuk satu jadwal tayang:
-     * menggabungkan kursi terisi dari partner (read-only) + kursi terkunci di `anitrack.cinema_booking_seats`.
-     */
-    public function getShowtimeSeats(int $showtimeId): ?array
-    {
-        $showtime = $this->getShowtimeDetail($showtimeId);
-        if ($showtime === null) {
-            return null;
-        }
-
-        $seats            = null;
-        $partnerBookedIds = [];
-
-        // 1. Prioritas Utama: External API Partner jika tersedia
-        if ($this->externalBaseUrl !== '') {
-            try {
-                $client   = Services::curlrequest(['timeout' => 3]);
-                $response = $client->get($this->externalBaseUrl . "/showtimes/{$showtimeId}/seats");
-                if ($response->getStatusCode() === 200) {
-                    $json = json_decode($response->getBody(), true);
-                    $data = $json['data'] ?? $json;
-                    if (is_array($data)) {
-                        $seats = $data;
-                    }
-                }
-            } catch (Exception $e) {
-                // Fallback ke read-only db_bioskop
-            }
-        }
-
-        // 2. Fallback Read-Only: Baca kursi studio + booking_seats partner dari db_bioskop
-        if ($seats === null) {
-            $studioId = (int) ($showtime['studio_id'] ?? 0);
-
-            $seatRows = $this->getBioskopDb()->table('public.seats')
-                ->select('seat_id, studio_id, seat_code, row_label, seat_number')
-                ->where('studio_id', $studioId)
-                ->orderBy('row_label', 'ASC')
-                ->orderBy('seat_number', 'ASC')
-                ->get()
-                ->getResultArray();
-
-            $partnerBookedRows = $this->getBioskopDb()->table('public.booking_seats')
-                ->select('seat_id')
-                ->where('showtime_id', $showtimeId)
-                ->get()
-                ->getResultArray();
-
-            foreach ($partnerBookedRows as $r) {
-                $partnerBookedIds[(int) $r['seat_id']] = true;
-            }
-
-            $seats = $seatRows;
-        }
-
-        // 3. Gabungkan dengan kursi aktif milik transaksi AniCine di db_anitrack
-        $anicineBookedRows = $this->getAnitrackDb()->query(
-            'SELECT seat_id FROM anitrack.cinema_booking_seats WHERE showtime_id = ?',
-            [$showtimeId]
-        )->getResultArray();
-
-        $anicineBookedIds = [];
-        foreach ($anicineBookedRows as $r) {
-            $anicineBookedIds[(int) $r['seat_id']] = true;
-        }
-
-        $formattedSeats = [];
-        $bookedCount    = 0;
-
-        foreach ($seats as $seat) {
-            $seatId   = (int) ($seat['seat_id'] ?? 0);
-            $isBooked = (bool) ($seat['is_booked'] ?? false)
-                || isset($partnerBookedIds[$seatId])
-                || isset($anicineBookedIds[$seatId]);
-
-            if ($isBooked) {
-                $bookedCount++;
-            }
-
-            $formattedSeats[] = [
-                'seat_id'     => $seatId,
-                'seat_code'   => (string) $seat['seat_code'],
-                'row_label'   => trim((string) $seat['row_label']),
-                'seat_number' => (int) $seat['seat_number'],
-                'is_booked'   => $isBooked,
-            ];
-        }
-
-        return [
-            'showtime' => $showtime,
-            'summary'  => [
-                'total_seats'     => count($formattedSeats),
-                'booked_count'    => $bookedCount,
-                'available_count' => max(0, count($formattedSeats) - $bookedCount),
-            ],
-            'seats' => $formattedSeats,
-        ];
-    }
-
-    /**
-     * Meneruskan reservasi kursi ke External REST API Partner bila mode EXTERNAL_API aktif.
-     * Pada mode LOCAL_FALLBACK, TIDAK menulis apa pun ke db_bioskop milik Satria.
-     *
-     * @param list<int>            $seatIds
-     * @param array<string, mixed> $user
-     * @return string|null Partner booking ID jika reservasi dilakukan via External API.
-     */
-    public function reserveSeatsAtPartner(int $showtimeId, array $seatIds, array $user): ?string
-    {
-        if ($this->externalBaseUrl === '') {
-            return null;
-        }
-
-        try {
-            $client   = Services::curlrequest(['timeout' => 5, 'http_errors' => false]);
-            $response = $client->post($this->externalBaseUrl . '/bookings', [
-                'json' => [
-                    'showtime_id'    => $showtimeId,
-                    'seat_ids'       => $seatIds,
-                    'customer_name'  => $user['username'] ?? 'AniCine Member',
-                    'customer_email' => $user['email'] ?? '',
-                ],
-            ]);
-
-            $statusCode = $response->getStatusCode();
-            if ($statusCode === 409) {
-                throw new RuntimeException('SEAT_CONFLICT');
-            }
-
-            if ($statusCode >= 200 && $statusCode < 300) {
-                $json = json_decode($response->getBody(), true);
-                $id   = $json['data']['booking_id'] ?? $json['booking_id'] ?? null;
-
-                return $id !== null ? (string) $id : null;
-            }
-        } catch (RuntimeException $e) {
-            throw $e;
-        } catch (Exception $e) {
-            // Jika partner API tidak dapat dihubungi, tetap izinkan fallback lokal AniCine
-        }
-
-        return null;
-    }
-
-    /**
-     * Melepaskan reservasi kursi pada External REST API Partner (kompensasi rollback / pembatalan).
-     */
-    public function releasePartnerBooking(?string $partnerBookingId): void
-    {
-        if ($this->externalBaseUrl === '' || $partnerBookingId === null || $partnerBookingId === '') {
-            return;
-        }
-
-        try {
-            $client = Services::curlrequest(['timeout' => 4, 'http_errors' => false]);
-            $client->post($this->externalBaseUrl . '/bookings/' . rawurlencode($partnerBookingId) . '/cancel');
-        } catch (Exception $e) {
-            log_message('warning', "[CinemaService] Gagal melepaskan booking partner {$partnerBookingId}: " . $e->getMessage());
-        }
-    }
-
-    /**
-     * Mengambil daftar bioskop dan studio di Medan (READ-ONLY).
+     * Mengambil daftar bioskop dan studio di Kota Medan (kompatibel `data.studios` NontonYuk).
      */
     public function getStudios(): array
     {
@@ -511,7 +359,7 @@ class CinemaService
                 $response = $client->get($this->externalBaseUrl . '/studios');
                 if ($response->getStatusCode() === 200) {
                     $json = json_decode($response->getBody(), true);
-                    $data = $json['data'] ?? $json;
+                    $data = $json['data']['studios'] ?? $json['data'] ?? $json;
                     if (is_array($data)) {
                         return $data;
                     }
@@ -522,28 +370,10 @@ class CinemaService
         }
 
         return $this->getBioskopDb()->table('public.studios')
+            ->select('studio_id, cinema_name, kecamatan, address, studio_name, studio_type, capacity, base_price')
             ->orderBy('cinema_name', 'ASC')
             ->orderBy('studio_id', 'ASC')
             ->get()
             ->getResultArray();
-    }
-
-    /**
-     * Menghitung jumlah kursi yang saat ini terkunci di `anitrack.cinema_booking_seats` per showtime.
-     *
-     * @return array<int, int>
-     */
-    protected function getAnicineBookedCountsByShowtime(): array
-    {
-        $rows = $this->getAnitrackDb()->query(
-            'SELECT showtime_id, COUNT(*) AS cnt FROM anitrack.cinema_booking_seats GROUP BY showtime_id'
-        )->getResultArray();
-
-        $counts = [];
-        foreach ($rows as $row) {
-            $counts[(int) $row['showtime_id']] = (int) $row['cnt'];
-        }
-
-        return $counts;
     }
 }

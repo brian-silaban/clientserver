@@ -52,11 +52,11 @@ onMounted(loadLogs);
   <div class="space-y-6">
     <div>
       <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
-        Trigger Generik anitrack.fn_audit() · Read-Only
+        Riwayat Aktivitas · Hanya Baca
       </p>
-      <h1 class="mt-1 font-display text-2xl font-bold text-ink-heading">Audit Log Database</h1>
+      <h1 class="mt-1 font-display text-2xl font-bold text-ink-heading">Audit Log Aktivitas</h1>
       <p class="mt-1 text-sm text-ink-muted">
-        Rekaman otomatis setiap operasi `INSERT`, `UPDATE`, dan `DELETE` pada tabel inti `db_anitrack` (tanpa hak hapus/ubah).
+        Rekaman otomatis setiap penambahan, pembaruan, dan penghapusan data pada sistem (tidak dapat diubah atau dihapus).
       </p>
     </div>
 
@@ -64,25 +64,28 @@ onMounted(loadLogs);
     <form class="ticket-card grid grid-cols-1 gap-3 p-4 sm:grid-cols-12" @submit.prevent="filters.page = 1; loadLogs()">
       <div class="sm:col-span-4">
         <select v-model="filters.table_name" class="input-field text-xs" @change="filters.page = 1; loadLogs()">
-          <option value="">Semua Tabel</option>
-          <option value="anime">anime</option>
-          <option value="anime_cinema_map">anime_cinema_map</option>
-          <option value="app_user">app_user</option>
-          <option value="user_anime_list">user_anime_list</option>
-          <option value="cinema_bookings">cinema_bookings</option>
-          <option value="cinema_booking_seats">cinema_booking_seats</option>
+          <option value="">Semua Kategori Data</option>
+          <option value="anime">Katalog Anime</option>
+          <option value="anime_cinema_map">Pemetaan Bioskop</option>
+          <option value="app_user">Akun Pengguna</option>
+          <option value="user_anime_list">Daftar Tontonan</option>
+          <option value="anime_review">Ulasan Komunitas</option>
+          <option value="review_reply">Balasan Ulasan</option>
+          <option value="review_report">Laporan Ulasan</option>
+          <option value="user_profile_report">Laporan Profil</option>
+          <option value="anime_streaming_link">Tautan Tonton Legal</option>
         </select>
       </div>
       <div class="sm:col-span-3">
         <select v-model="filters.operation" class="input-field text-xs" @change="filters.page = 1; loadLogs()">
-          <option value="">Semua Operasi</option>
-          <option value="INSERT">INSERT</option>
-          <option value="UPDATE">UPDATE</option>
-          <option value="DELETE">DELETE</option>
+          <option value="">Semua Aktivitas</option>
+          <option value="INSERT">Penambahan</option>
+          <option value="UPDATE">Pembaruan</option>
+          <option value="DELETE">Penghapusan</option>
         </select>
       </div>
       <div class="sm:col-span-3">
-        <input v-model="filters.app_user" type="text" placeholder="Filter app_user..." class="input-field text-xs" />
+        <input v-model="filters.app_user" type="text" placeholder="Cari ID pengguna..." class="input-field text-xs" />
       </div>
       <div class="flex gap-2 sm:col-span-2">
         <button type="submit" class="btn-primary flex-1 !py-2 text-xs">Filter</button>
@@ -92,21 +95,21 @@ onMounted(loadLogs);
       </div>
     </form>
 
-    <div class="overflow-hidden rounded-2xl border border-stone-200/90 bg-white">
+    <div class="overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated">
       <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-stone-200 text-left text-xs">
+        <table class="min-w-full divide-y divide-white/10 text-left text-xs">
           <thead class="bg-subtle/60 font-semibold uppercase text-ink-muted">
             <tr>
               <th class="px-4 py-3">ID</th>
               <th class="px-4 py-3">Waktu</th>
-              <th class="px-4 py-3">Tabel</th>
-              <th class="px-4 py-3">Operasi</th>
-              <th class="px-4 py-3">PK</th>
-              <th class="px-4 py-3">App User / DB User</th>
-              <th class="px-4 py-3 text-right">Diff JSON</th>
+              <th class="px-4 py-3">Kategori Data</th>
+              <th class="px-4 py-3">Aktivitas</th>
+              <th class="px-4 py-3">ID Data</th>
+              <th class="px-4 py-3">Pelaku</th>
+              <th class="px-4 py-3 text-right">Rincian</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-stone-100">
+          <tbody class="divide-y divide-white/10">
             <tr v-if="loading">
               <td colspan="7" class="px-4 py-8 text-center text-ink-muted">Memuat audit log...</td>
             </tr>
@@ -121,8 +124,7 @@ onMounted(loadLogs);
               </td>
               <td class="px-4 py-3 font-mono text-ink-body">{{ row.row_pk }}</td>
               <td class="px-4 py-3 font-mono">
-                <span class="text-ink-heading">{{ row.app_user || '-' }}</span>
-                <span class="block text-[11px] text-ink-muted">db: {{ row.changed_by }}</span>
+                <span class="text-ink-heading">{{ row.app_user || 'Sistem' }}</span>
               </td>
               <td class="px-4 py-3 text-right">
                 <button type="button" class="btn-secondary !px-2.5 !py-1 text-xs" @click="selectedLog = row">
@@ -135,7 +137,7 @@ onMounted(loadLogs);
         </table>
       </div>
 
-      <div class="flex items-center justify-between border-t border-stone-200 px-4 py-3 text-xs text-ink-muted tabular-nums">
+      <div class="flex items-center justify-between border-t border-white/10 px-4 py-3 text-xs text-ink-muted tabular-nums">
         <span>Halaman {{ pager.current_page }} dari {{ pager.total_pages }} ({{ pager.total_data }} catatan)</span>
         <div class="flex gap-2">
           <button type="button" class="btn-secondary !px-3 !py-1.5" :disabled="filters.page <= 1" @click="filters.page--; loadLogs()">
@@ -150,14 +152,14 @@ onMounted(loadLogs);
 
     <!-- Modal Diff JSON old_data vs new_data -->
     <div v-if="selectedLog" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-        <div class="mb-4 flex items-center justify-between border-b border-stone-200 pb-3">
+      <div class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-charcoal-elevated p-6 shadow-xl">
+        <div class="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
           <div>
             <h2 class="font-display text-lg font-bold text-ink-heading">
-              Detail Audit #{{ selectedLog.id }} — {{ selectedLog.table_name }} ({{ selectedLog.operation }})
+              Detail Audit #{{ selectedLog.id }} | {{ selectedLog.table_name }} ({{ selectedLog.operation }})
             </h2>
             <p class="font-mono text-xs text-ink-muted">
-              row_pk: {{ selectedLog.row_pk }} · app_user: {{ selectedLog.app_user || '-' }} · {{ formatDateTimeId(selectedLog.changed_at) }}
+              ID Data: {{ selectedLog.row_pk }} · Pelaku: {{ selectedLog.app_user || 'Sistem' }} · {{ formatDateTimeId(selectedLog.changed_at) }}
             </p>
           </div>
           <button type="button" class="rounded p-1 text-ink-muted hover:bg-subtle" @click="selectedLog = null">
@@ -167,12 +169,12 @@ onMounted(loadLogs);
 
         <div class="grid gap-4 md:grid-cols-2">
           <div>
-            <p class="mb-1.5 font-mono text-xs font-semibold uppercase text-crimson">old_data (Sebelum)</p>
-            <pre class="max-h-96 overflow-auto rounded-xl bg-charcoal p-4 font-mono text-xs text-stone-200">{{ selectedLog.old_data ? JSON.stringify(selectedLog.old_data, null, 2) : 'null (INSERT baru)' }}</pre>
+            <p class="mb-1.5 text-xs font-semibold uppercase text-crimson">Data Sebelumnya</p>
+            <pre class="max-h-96 overflow-auto rounded-xl bg-charcoal p-4 font-mono text-xs text-stone-200">{{ selectedLog.old_data ? JSON.stringify(selectedLog.old_data, null, 2) : 'Tidak ada data sebelumnya (penambahan baru)' }}</pre>
           </div>
           <div>
-            <p class="mb-1.5 font-mono text-xs font-semibold uppercase text-emeraldok">new_data (Sesudah)</p>
-            <pre class="max-h-96 overflow-auto rounded-xl bg-charcoal p-4 font-mono text-xs text-stone-200">{{ selectedLog.new_data ? JSON.stringify(selectedLog.new_data, null, 2) : 'null (DELETE)' }}</pre>
+            <p class="mb-1.5 text-xs font-semibold uppercase text-emeraldok">Data Sesudahnya</p>
+            <pre class="max-h-96 overflow-auto rounded-xl bg-charcoal p-4 font-mono text-xs text-stone-200">{{ selectedLog.new_data ? JSON.stringify(selectedLog.new_data, null, 2) : 'Data telah dihapus' }}</pre>
           </div>
         </div>
       </div>

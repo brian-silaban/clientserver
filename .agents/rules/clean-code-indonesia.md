@@ -11,12 +11,12 @@ Projek **AniCine** memakai skema PostgreSQL berbahasa Inggris (`db_anitrack` mil
 ### A. Kolom Database & Key JSON Response (`snake_case` Bahasa Inggris sesuai Skema)
 - **Katalog & Akun (`db_anitrack`):**
   `anime_id`, `title`, `title_english`, `title_japanese`, `type_id`, `type_name`, `duration_min`, `rating_id`, `rating_code`, `score`, `premiered_year`, `genres`, `studios`, `version`, `user_id`, `username`, `email`, `role`, `birth_date`, `screening_status`, `is_featured`
-- **Watchlist & Booking AniCine (`db_anitrack`):**
-  `status_id`, `watched_episodes`, `booking_id`, `booking_code`, `partner_booking_id`, `seat_ids_json`, `seat_labels`, `seat_count`, `ticket_price`, `total_price`, `payment_status`, `expires_at`, `paid_at`, `cancelled_at`
+- **Watchlist, Ulasan & Tautan Legal (`db_anitrack`):**
+  `status_id`, `watched_episodes`, `community_score`, `community_review_count`, `review_id`, `rating`, `body`, `is_spoiler`, `is_hidden`, `link_id`, `platform_name`, `watch_url`, `access_type`, `region`, `note`
 - **Audit Log & Backup:**
   `table_name`, `operation`, `row_pk`, `old_data`, `new_data`, `changed_by`, `app_user`, `client_ip`, `changed_at`, `checksum`, `readable`
-- **Jadwal & Kursi Bioskop (Partner API / Fallback `db_bioskop`):**
-  `cinema_movie_id`, `is_theatrical`, `cinema_showtimes`, `showtime_id`, `show_date`, `start_time`, `cinema_name`, `kecamatan`, `studio_name`, `studio_type`, `seat_id`, `seat_code`, `row_label`, `seat_number`, `is_booked`, `total_capacity`, `seats_booked`, `seats_available`
+- **Jadwal & Lokasi Bioskop (Read-Only Partner API NontonYuk / Fallback `db_bioskop`):**
+  `cinema_movie_id`, `is_theatrical`, `cinema_showtimes`, `showtime_id`, `show_date`, `start_time`, `cinema_name`, `kecamatan`, `address`, `studio_name`, `studio_type`, `ticket_price`
 
 ### B. Nama Variabel, Method PHP & JavaScript/Vue
 - **PHP (`backend/`):** `camelCase` Bahasa Inggris deskriptif untuk variabel & method (`$animeId`, `$showtimeId`, `$selectedSeatIds`, `createBooking()`, `applyRlsContext()`, `verifyBackupFile()`), `PascalCase` untuk class (`JwtFilter`, `BackupService`, `CinemaService`).
@@ -43,9 +43,9 @@ Projek **AniCine** memakai skema PostgreSQL berbahasa Inggris (`db_anitrack` mil
 
 2. **Disiplin Keamanan Backend (PLMKB502):**
    - **Anti SQL Injection:** Selalu gunakan CI4 Query Builder, query binding (`?`), atau `$db->prepare()`. Dilarang menyambung input user ke string SQL.
-   - **Konteks RLS & Audit di Setiap Transaksi:** Setiap operasi tulis atau baca tabel terproteksi RLS (`user_anime_list`, `cinema_bookings`) wajib menyetel `set_config('app.user_id', ?, true)` dan `set_config('app.user_role', ?, true)` di dalam transaksi.
+   - **Konteks RLS & Audit di Setiap Transaksi:** Setiap operasi tulis atau baca tabel terproteksi RLS (`user_anime_list`, `user_anime_tag`, `anime_review`) wajib menyetel `set_config('app.user_id', ?, true)` dan `set_config('app.user_role', ?, true)` di dalam transaksi.
    - **Anti Command Injection & Path Traversal:** Pemanggilan `pg_dump` / `pg_restore` di `BackupService` wajib memakai `escapeshellarg()`, menyimpan file di `WRITEPATH . 'backups/'`, dan memvalidasi nama file dengan regex *whitelist* ketat.
-   - **Konkurensi:** Selalu bungkus proses booking kursi dalam transaksi ACID (`transBegin` / `transCommit` / `transRollback`) dan tangani konflik dengan HTTP `409 Conflict`.
+   - **Konkurensi:** Selalu bungkus proses ulasan & rekalkulasi skor komunitas dalam transaksi ACID (`transBegin` / `transCommit` / `transRollback`) dengan `FOR UPDATE` dan tangani konflik dengan HTTP `409 Conflict`.
 
 3. **Modularitas Frontend Vue 3 (Tanpa File Monolitik):**
    - Dilarang menumpuk seluruh halaman aplikasi dalam satu file view raksasa.

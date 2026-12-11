@@ -19,7 +19,7 @@ class AnimeModel extends Model
         'type_id', 'source', 'episodes', 'status',
         'aired_from', 'aired_to', 'duration_min', 'rating_id',
         'score', 'scored_by', 'score_rank', 'popularity',
-        'members', 'favorites', 'background',
+        'members', 'favorites', 'background', 'synopsis', 'trailer_youtube_id',
         'premiered_season', 'premiered_year', 'broadcast',
         'version',
     ];
@@ -49,8 +49,10 @@ class AnimeModel extends Model
         'popularity'       => 'permit_empty|is_natural_no_zero',
         'members'          => 'permit_empty|is_natural',
         'favorites'        => 'permit_empty|is_natural',
-        'background'       => 'permit_empty|string',
-        'premiered_season' => 'permit_empty|in_list[Winter,Spring,Summer,Fall]',
+        'background'         => 'permit_empty|string',
+        'synopsis'           => 'permit_empty|string',
+        'trailer_youtube_id' => 'permit_empty|regex_match[/^[A-Za-z0-9_-]{11}$/]',
+        'premiered_season'   => 'permit_empty|in_list[Winter,Spring,Summer,Fall]',
         'premiered_year'   => 'permit_empty|integer|greater_than_equal_to[1900]|less_than_equal_to[2100]',
         'broadcast'        => 'permit_empty|max_length[50]',
         'version'          => 'permit_empty|is_natural_no_zero',
@@ -87,6 +89,9 @@ class AnimeModel extends Model
             'greater_than_equal_to' => 'Tahun tayang minimal 1900.',
             'less_than_equal_to'    => 'Tahun tayang maksimal 2100.',
         ],
+        'trailer_youtube_id' => [
+            'regex_match' => 'ID Trailer YouTube harus tepat 11 karakter valid (contoh: k4xGqY5IDBE).',
+        ],
     ];
 
     protected function emptyStringToNull(array $data): array
@@ -121,10 +126,12 @@ class AnimeModel extends Model
         $rows = $this->db->query($sql, $params)->getResultArray();
 
         foreach ($rows as &$row) {
-            $row['anime_id']        = (int) $row['anime_id'];
-            $row['cinema_movie_id'] = (int) $row['cinema_movie_id'];
-            $row['is_featured']     = ($row['is_featured'] === true || $row['is_featured'] === 't');
-            $row['is_theatrical']   = true;
+            $row['anime_id']               = (int) $row['anime_id'];
+            $row['cinema_movie_id']        = (int) $row['cinema_movie_id'];
+            $row['is_featured']            = ($row['is_featured'] === true || $row['is_featured'] === 't');
+            $row['is_theatrical']          = true;
+            $row['community_score']        = isset($row['community_score']) && $row['community_score'] !== null ? (float) $row['community_score'] : null;
+            $row['community_review_count'] = (int) ($row['community_review_count'] ?? 0);
         }
         unset($row);
 
@@ -174,13 +181,15 @@ class AnimeModel extends Model
             return null;
         }
 
-        $screeningStatus        = $row['screening_status'] ?? null;
-        $isActiveTheatrical     = in_array($screeningStatus, ['NOW_SHOWING', 'UPCOMING'], true);
-        $row['anime_id']        = (int) $row['anime_id'];
-        $row['version']         = (int) ($row['version'] ?? 1);
-        $row['cinema_movie_id'] = $row['cinema_movie_id'] !== null ? (int) $row['cinema_movie_id'] : null;
-        $row['is_theatrical']   = $isActiveTheatrical;
-        $row['is_featured']     = ($row['is_featured'] === true || $row['is_featured'] === 't');
+        $screeningStatus               = $row['screening_status'] ?? null;
+        $isActiveTheatrical            = in_array($screeningStatus, ['NOW_SHOWING', 'UPCOMING'], true);
+        $row['anime_id']               = (int) $row['anime_id'];
+        $row['version']                = (int) ($row['version'] ?? 1);
+        $row['cinema_movie_id']        = $row['cinema_movie_id'] !== null ? (int) $row['cinema_movie_id'] : null;
+        $row['is_theatrical']          = $isActiveTheatrical;
+        $row['is_featured']            = ($row['is_featured'] === true || $row['is_featured'] === 't');
+        $row['community_score']        = isset($row['community_score']) && $row['community_score'] !== null ? (float) $row['community_score'] : null;
+        $row['community_review_count'] = (int) ($row['community_review_count'] ?? 0);
 
         return $row;
     }
@@ -204,5 +213,72 @@ class AnimeModel extends Model
                 'SELECT status_id, status_name FROM anitrack.watch_status ORDER BY status_id ASC'
             )->getResultArray(),
         ];
+    }
+
+    /**
+     * Mengambil daftar karakter utama dan pengisi suara (seiyuu) dari tabel 3NF.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getCharacters(int $animeId): array
+    {
+        $rows = $this->db->query(
+            <<<'SQL'
+                SELECT
+                    ac.anime_id,
+                    ac.role,
+                    ac.display_order,
+                    c.character_id,
+                    c.name AS character_name,
+                    c.image_url AS character_image_url,
+                    v.va_id,
+                    v.name AS va_name,
+                    v.language AS va_language,
+                    v.image_url AS va_image_url
+                FROM anitrack.anime_character ac
+                JOIN anitrack.character c ON c.character_id = ac.character_id
+                LEFT JOIN anitrack.voice_actor v ON v.va_id = ac.va_id
+                WHERE ac.anime_id = ?
+                ORDER BY ac.display_order ASC, c.character_id ASC
+            SQL,
+            [$animeId]
+        )->getResultArray();
+
+        foreach ($rows as &$row) {
+            $row['anime_id']      = (int) $row['anime_id'];
+            $row['character_id']  = (int) $row['character_id'];
+            $row['va_id']         = $row['va_id'] !== null ? (int) $row['va_id'] : null;
+            $row['display_order'] = (int) $row['display_order'];
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    /**
+     * Mengambil daftar rekomendasi anime serupa dari PL/pgSQL function `anitrack.fn_rekomendasi_anime`.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getRecommendations(int $animeId, int $limit = 6): array
+    {
+        $rows = $this->db->query(
+            'SELECT * FROM anitrack.fn_rekomendasi_anime(?, ?)',
+            [$animeId, max(1, min(12, $limit))]
+        )->getResultArray();
+
+        foreach ($rows as &$row) {
+            $row['anime_id']               = (int) $row['anime_id'];
+            $row['episodes']               = (int) ($row['episodes'] ?? 0);
+            $row['score']                  = $row['score'] !== null ? (float) $row['score'] : null;
+            $row['community_score']        = $row['community_score'] !== null ? (float) $row['community_score'] : null;
+            $row['community_review_count'] = (int) ($row['community_review_count'] ?? 0);
+            $row['premiered_year']         = $row['premiered_year'] !== null ? (int) $row['premiered_year'] : null;
+            $row['matched_genres']         = (int) ($row['matched_genres'] ?? 0);
+            $row['relevance_score']        = (int) ($row['relevance_score'] ?? 0);
+        }
+        unset($row);
+
+        return $rows;
     }
 }

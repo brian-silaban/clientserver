@@ -2,12 +2,14 @@
 import { RouterView } from 'vue-router';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-vue-next';
 import { useToastStore } from '@/stores/toast';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 
 const toast = useToastStore();
 </script>
 
 <template>
   <RouterView />
+  <ConfirmDialog />
 
   <!-- Wadah Notifikasi Toast Global -->
   <div
@@ -19,9 +21,9 @@ const toast = useToastStore();
       :key="item.id"
       class="pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg"
       :class="{
-        'border-emerald-200 bg-white text-ink-heading': item.type === 'success',
-        'border-rose-200 bg-white text-ink-heading': item.type === 'error',
-        'border-stone-200 bg-white text-ink-heading': item.type === 'info',
+        'border-emerald-500/30 bg-charcoal-elevated text-ink-heading': item.type === 'success',
+        'border-crimson/40 bg-charcoal-elevated text-ink-heading': item.type === 'error',
+        'border-white/10 bg-charcoal-elevated text-ink-heading': item.type === 'info',
       }"
     >
       <CheckCircle2

@@ -3,9 +3,11 @@ import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { Bookmark, Save, Trash2, Compass } from 'lucide-vue-next';
 import { http } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import { POSTER_FALLBACK_SVG, onPosterError } from '@/utils/formatters';
 
+const auth = useAuthStore();
 const toast = useToastStore();
 const items = ref([]);
 const stats = ref(null);
@@ -51,6 +53,7 @@ async function saveRow(row) {
     });
     toast.success(`Watchlist "${row.title}" diperbarui.`);
     await loadWatchlist();
+    auth.refreshProfile();
   } catch (err) {
     const detail = err.errors ? Object.values(err.errors).join(' ') : err.message;
     toast.error(detail || 'Gagal memperbarui watchlist.');
@@ -65,6 +68,7 @@ async function removeRow(row) {
     await http.delete(`/watchlist/${row.anime_id}`);
     toast.info(`"${row.title}" dihapus dari watchlist.`);
     await loadWatchlist();
+    auth.refreshProfile();
   } catch (err) {
     toast.error(err.message || 'Gagal menghapus dari watchlist.');
   } finally {
@@ -77,10 +81,10 @@ onMounted(loadWatchlist);
 
 <template>
   <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-    <div class="mb-6 flex flex-col gap-2 border-b border-stone-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div class="mb-6 flex flex-col gap-2 border-b border-white/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
-          My Anime List · View v_user_stats &amp; RLS Aktif
+          Daftar Tontonan Pribadi · AniCine
         </p>
         <h1 class="mt-1 font-display text-3xl font-bold text-ink-heading">Daftar Tontonan Saya</h1>
       </div>
@@ -90,25 +94,25 @@ onMounted(loadWatchlist);
       </RouterLink>
     </div>
 
-    <!-- Ringkasan Statistik dari v_user_stats -->
-    <div v-if="stats" class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-      <div class="rounded-xl border border-stone-200 bg-white p-4">
+    <!-- Ringkasan Statistik -->
+    <div v-if="stats" v-reveal class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div class="rounded-xl border border-white/10 bg-charcoal-elevated p-4">
         <p class="text-xs text-ink-muted">Watching</p>
         <p class="mt-1 font-display text-2xl font-bold text-ink-heading tabular-nums">{{ stats.user_watching }}</p>
       </div>
-      <div class="rounded-xl border border-stone-200 bg-white p-4">
+      <div class="rounded-xl border border-white/10 bg-charcoal-elevated p-4">
         <p class="text-xs text-ink-muted">Completed</p>
         <p class="mt-1 font-display text-2xl font-bold text-emeraldok tabular-nums">{{ stats.user_completed }}</p>
       </div>
-      <div class="rounded-xl border border-stone-200 bg-white p-4">
+      <div class="rounded-xl border border-white/10 bg-charcoal-elevated p-4">
         <p class="text-xs text-ink-muted">Plan to Watch</p>
         <p class="mt-1 font-display text-2xl font-bold text-ink-heading tabular-nums">{{ stats.user_plantowatch }}</p>
       </div>
-      <div class="rounded-xl border border-stone-200 bg-white p-4">
+      <div class="rounded-xl border border-white/10 bg-charcoal-elevated p-4">
         <p class="text-xs text-ink-muted">Rata-rata Skor</p>
         <p class="mt-1 font-display text-2xl font-bold text-ambercine tabular-nums">{{ stats.stats_mean_score || '-' }}</p>
       </div>
-      <div class="col-span-2 rounded-xl border border-stone-200 bg-white p-4 sm:col-span-1">
+      <div class="col-span-2 rounded-xl border border-white/10 bg-charcoal-elevated p-4 sm:col-span-1">
         <p class="text-xs text-ink-muted">Total Episode</p>
         <p class="mt-1 font-display text-2xl font-bold text-ink-heading tabular-nums">{{ stats.stats_episodes }}</p>
       </div>
@@ -119,7 +123,7 @@ onMounted(loadWatchlist);
       <button
         type="button"
         class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
-        :class="statusFilter === 0 ? 'border-charcoal bg-charcoal text-white' : 'border-stone-200 bg-white text-ink-body hover:bg-subtle'"
+        :class="statusFilter === 0 ? 'border-charcoal bg-charcoal text-white' : 'border-white/10 bg-charcoal-elevated text-ink-body hover:bg-subtle'"
         @click="statusFilter = 0"
       >
         Semua ({{ items.length }})
@@ -129,7 +133,7 @@ onMounted(loadWatchlist);
         :key="opt.id"
         type="button"
         class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
-        :class="statusFilter === opt.id ? 'border-crimson bg-crimson text-white' : 'border-stone-200 bg-white text-ink-body hover:bg-subtle'"
+        :class="statusFilter === opt.id ? 'border-crimson bg-crimson text-white' : 'border-white/10 bg-charcoal-elevated text-ink-body hover:bg-subtle'"
         @click="statusFilter = opt.id"
       >
         {{ opt.label }}
@@ -137,19 +141,19 @@ onMounted(loadWatchlist);
     </div>
 
     <div v-if="loading" class="space-y-3">
-      <div v-for="n in 4" :key="n" class="h-24 animate-pulse rounded-2xl bg-stone-200/70" />
+      <div v-for="n in 4" :key="n" class="h-24 animate-pulse rounded-2xl bg-charcoal-elevated" />
     </div>
 
     <div
       v-else-if="filteredItems.length === 0"
-      class="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center"
+      class="rounded-2xl border border-dashed border-white/15 bg-charcoal-elevated p-12 text-center"
     >
       <Bookmark class="mx-auto h-10 w-10 text-stone-400" :stroke-width="1.5" />
       <p class="mt-3 font-display text-lg font-bold text-ink-heading">Daftar Tontonan Kosong</p>
       <p class="mt-1 text-sm text-ink-muted">Buka halaman detail anime untuk mulai menyimpan daftar tontonan pribadi.</p>
     </div>
 
-    <div v-else class="divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200/90 bg-white">
+    <div v-else class="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated">
       <div
         v-for="row in filteredItems"
         :key="row.anime_id"

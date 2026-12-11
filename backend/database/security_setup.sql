@@ -1,5 +1,5 @@
 -- ============================================================================
--- AniCine v2.0 — Skrip Keamanan Basis Data PostgreSQL (Sub-CPMK 3.2 & PLMKB502)
+-- AniCine v2.1 — Skrip Keamanan Basis Data PostgreSQL (Sub-CPMK 3.2 & PLMKB502)
 -- Target Database : db_anitrack (Schema: anitrack) — Milik Brian
 -- Catatan         : TIDAK menyentuh db_bioskop milik partner (Satria).
 -- Jalankan sebagai superuser postgres:
@@ -117,7 +117,7 @@ REVOKE UPDATE, DELETE, TRUNCATE ON anitrack.audit_log FROM PUBLIC;
 GRANT CONNECT ON DATABASE db_anitrack TO r_anicine_app;
 GRANT USAGE ON SCHEMA anitrack TO r_anicine_app;
 
--- Tabel referensi & katalog anime (CRUD oleh Admin melalui endpoint API)
+-- Tabel referensi, katalog anime, pemetaan bioskop, & tautan tonton legal (CRUD oleh Admin melalui endpoint API)
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     anitrack.media_type,
     anitrack.age_rating,
@@ -130,18 +130,25 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
     anitrack.anime_relation,
     anitrack.anime_synonym,
     anitrack.anime_theme,
-    anitrack.anime_cinema_map
+    anitrack.anime_cinema_map,
+    anitrack.anime_streaming_link,
+    anitrack.character,
+    anitrack.voice_actor,
+    anitrack.anime_character
 TO r_anicine_app;
 
 -- Tabel akun pengguna: hanya SELECT, INSERT, UPDATE (tanpa DELETE demi jejak integritas)
 GRANT SELECT, INSERT, UPDATE ON anitrack.app_user TO r_anicine_app;
 
--- Tabel data pribadi pengguna (dilindungi RLS berbasis app.user_id & app.user_role)
+-- Tabel data pribadi, ulasan, interaksi, & laporan pengguna (dilindungi RLS)
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     anitrack.user_anime_list,
     anitrack.user_anime_tag,
-    anitrack.cinema_bookings,
-    anitrack.cinema_booking_seats
+    anitrack.anime_review,
+    anitrack.review_reaction,
+    anitrack.review_reply,
+    anitrack.review_report,
+    anitrack.user_profile_report
 TO r_anicine_app;
 
 -- Tabel audit_log: hanya SELECT untuk Admin Audit Viewer (penulisan lewat trigger SECURITY DEFINER)
@@ -160,6 +167,9 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA anitrack TO r_anicine_app;
 -- Function yang boleh dipanggil oleh API (fn_audit & fn_validate dipicu otomatis oleh trigger)
 GRANT EXECUTE ON FUNCTION anitrack.fn_hitung_umur(date) TO r_anicine_app;
 GRANT EXECUTE ON FUNCTION anitrack.fn_user_status_summary(integer) TO r_anicine_app;
+GRANT EXECUTE ON FUNCTION anitrack.fn_recalc_anime_community_score(integer) TO r_anicine_app;
+GRANT EXECUTE ON FUNCTION anitrack.fn_rekomendasi_anime(integer, integer) TO r_anicine_app;
+GRANT EXECUTE ON FUNCTION anitrack.fn_recalc_user_xp(integer) TO r_anicine_app;
 
 -- ----------------------------------------------------------------------------
 -- 5. GRANT untuk Role Auditor (r_anicine_auditor -> auditor_anicine)
@@ -171,7 +181,15 @@ GRANT USAGE ON SCHEMA anitrack TO r_anicine_auditor;
 GRANT SELECT ON
     anitrack.anime,
     anitrack.anime_cinema_map,
-    anitrack.cinema_bookings,
+    anitrack.anime_review,
+    anitrack.review_reaction,
+    anitrack.review_reply,
+    anitrack.review_report,
+    anitrack.user_profile_report,
+    anitrack.anime_streaming_link,
+    anitrack.character,
+    anitrack.voice_actor,
+    anitrack.anime_character,
     anitrack.user_anime_list,
     anitrack.audit_log,
     anitrack.v_anime_detail,
@@ -182,7 +200,7 @@ TO r_anicine_auditor;
 -- Hak akses kolom terbatas: SELECT * FROM anitrack.app_user akan DITOLAK oleh PostgreSQL
 GRANT SELECT (
     user_id, username, email, role, gender, location,
-    birth_date, join_date, is_active, created_at, updated_at
+    birth_date, join_date, is_active, avatar_url, bio, xp, level, created_at, updated_at
 ) ON anitrack.app_user TO r_anicine_auditor;
 
 GRANT EXECUTE ON FUNCTION anitrack.fn_hitung_umur(date) TO r_anicine_auditor;

@@ -34,8 +34,9 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
-        'jwt'           => \App\Filters\JwtFilter::class,
-        'throttle'      => \App\Filters\ThrottleFilter::class,
+        'jwt'             => \App\Filters\JwtFilter::class,
+        'throttle'        => \App\Filters\ThrottleFilter::class,
+        'securityheaders' => \App\Filters\SecurityHeadersFilter::class,
     ];
 
     /**
@@ -57,9 +58,10 @@ class Filters extends BaseFilters
             'pagecache',  // Web Page Caching
         ],
         'after' => [
-            'pagecache',   // Web Page Caching
-            'performance', // Performance Metrics
-            'toolbar',     // Debug Toolbar
+            'pagecache',       // Web Page Caching
+            'performance',     // Performance Metrics
+            'toolbar',         // Debug Toolbar
+            'securityheaders', // HTTP Security Headers (OWASP REST API)
         ],
     ];
 

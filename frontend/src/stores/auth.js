@@ -78,6 +78,17 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  function updateSession(userProfile, newAccessToken = null) {
+    if (newAccessToken) {
+      token.value = newAccessToken;
+      localStorage.setItem(TOKEN_STORAGE_KEY, newAccessToken);
+    }
+    if (userProfile) {
+      user.value = userProfile;
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userProfile));
+    }
+  }
+
   function logout() {
     clearSession();
   }
@@ -92,6 +103,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     register,
     refreshProfile,
+    updateSession,
     logout,
   };
 });

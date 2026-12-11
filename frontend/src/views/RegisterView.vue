@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { UserPlus } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
+import AuthCharacterStage from '@/components/AuthCharacterStage.vue';
 
 const auth = useAuthStore();
 const toast = useToastStore();
@@ -47,8 +48,7 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-lg px-4 py-12 sm:px-6">
-    <div class="ticket-card p-6 sm:p-8">
+  <AuthCharacterStage card-width-class="max-w-lg">
       <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
         Registrasi Member Baru
       </p>
@@ -56,12 +56,12 @@ async function handleSubmit() {
         Buat Akun AniCine
       </h1>
       <p class="mt-1 text-sm text-ink-muted">
-        Daftar untuk memesan tiket bioskop anime di Medan dan menyimpan daftar tontonan pribadi.
+        Daftar untuk membagikan ulasan, memberi rating komunitas, dan menyimpan daftar tontonan pribadi.
       </p>
 
       <div
         v-if="errorMsg"
-        class="mt-4 rounded-xl border border-rose-200 bg-crimson-soft/50 px-4 py-3 text-sm text-crimson"
+        class="mt-4 rounded-xl border border-crimson/40 bg-crimson-soft/50 px-4 py-3 text-sm text-crimson"
       >
         {{ errorMsg }}
       </div>
@@ -160,6 +160,5 @@ async function handleSubmit() {
           Masuk di sini
         </RouterLink>
       </p>
-    </div>
-  </div>
+  </AuthCharacterStage>
 </template>

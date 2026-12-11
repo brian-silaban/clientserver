@@ -89,11 +89,13 @@ function goToPage(newPage) {
 }
 
 watch(
-  () => route.query.q,
-  (nextQ) => {
-    const val = String(nextQ || '');
-    if (val !== filters.q) {
-      filters.q = val;
+  () => [route.query.q, route.query.type_id],
+  ([nextQ, nextType]) => {
+    const qVal = String(nextQ || '');
+    const tVal = String(nextType || '');
+    if (qVal !== filters.q || tVal !== filters.type_id) {
+      filters.q = qVal;
+      filters.type_id = tVal;
       filters.page = 1;
       fetchCatalog();
     }
@@ -125,7 +127,8 @@ onMounted(() => {
 
     <!-- Bar Filter & Pencarian -->
     <form
-      class="mb-8 rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5"
+      v-reveal
+      class="mb-8 rounded-2xl border border-white/10 bg-charcoal-elevated p-4 sm:p-5"
       @submit.prevent="syncUrlAndFetch(true)"
     >
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
@@ -194,19 +197,19 @@ onMounted(() => {
     </form>
 
     <!-- Error State -->
-    <div v-if="errorMsg" class="rounded-2xl border border-rose-200 bg-crimson-soft/40 p-6 text-center text-sm text-crimson">
+    <div v-if="errorMsg" class="rounded-2xl border border-crimson/40 bg-crimson-soft/40 p-6 text-center text-sm text-crimson">
       {{ errorMsg }}
     </div>
 
     <!-- Loading Skeleton -->
     <div v-else-if="loading" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-      <div v-for="n in 15" :key="n" class="h-80 animate-pulse rounded-2xl bg-stone-200/70" />
+      <div v-for="n in 15" :key="n" class="h-80 animate-pulse rounded-2xl bg-charcoal-elevated" />
     </div>
 
     <!-- Empty State -->
     <div
       v-else-if="items.length === 0"
-      class="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center"
+      class="rounded-2xl border border-dashed border-white/15 bg-charcoal-elevated p-12 text-center"
     >
       <p class="font-display text-lg font-bold text-ink-heading">Tidak ada anime yang cocok</p>
       <p class="mt-1 text-sm text-ink-muted">Coba ubah kata kunci pencarian atau reset filter yang sedang aktif.</p>
@@ -224,7 +227,7 @@ onMounted(() => {
       <!-- Paginasi -->
       <div
         v-if="pager.total_pages > 1"
-        class="mt-8 flex flex-col items-center justify-between gap-3 border-t border-stone-200 pt-6 sm:flex-row"
+        class="mt-8 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 sm:flex-row"
       >
         <p class="text-sm text-ink-muted tabular-nums">
           Halaman <strong class="text-ink-heading">{{ pager.current_page }}</strong> dari

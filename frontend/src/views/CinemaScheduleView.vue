@@ -1,19 +1,37 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
-import { Film, Star, Clock, MapPin } from 'lucide-vue-next';
+import { Film, Star, Clock, MapPin, Search } from 'lucide-vue-next';
 import { http } from '@/api/http';
 import ShowtimeTicketGroup from '@/components/ShowtimeTicketGroup.vue';
 import { POSTER_FALLBACK_SVG, getScreeningBadge, onPosterError } from '@/utils/formatters';
 
 const movies = ref([]);
 const statusFilter = ref('ALL');
+const venueQuery = ref('');
 const loading = ref(true);
 const errorMsg = ref('');
 
 const filteredMovies = computed(() => {
-  if (statusFilter.value === 'ALL') return movies.value;
-  return movies.value.filter((item) => item.screening_status === statusFilter.value);
+  const q = venueQuery.value.trim().toLowerCase();
+
+  return movies.value
+    .filter((item) => statusFilter.value === 'ALL' || item.screening_status === statusFilter.value)
+    .map((item) => {
+      if (!q) return item;
+      const matchedShowtimes = (item.cinema_showtimes || []).filter(
+        (st) =>
+          String(st.cinema_name || '').toLowerCase().includes(q) ||
+          String(st.kecamatan || '').toLowerCase().includes(q)
+      );
+      const titleMatch = String(item.title || '').toLowerCase().includes(q);
+      if (titleMatch) return item;
+      if (matchedShowtimes.length > 0) {
+        return { ...item, cinema_showtimes: matchedShowtimes };
+      }
+      return null;
+    })
+    .filter(Boolean);
 });
 
 async function loadTheatrical() {
@@ -35,7 +53,7 @@ onMounted(loadTheatrical);
 <template>
   <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
     <!-- Header Halaman -->
-    <div class="mb-8 flex flex-col gap-4 border-b border-stone-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div class="mb-8 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
           Khusus Film Anime · Kota Medan
@@ -44,16 +62,26 @@ onMounted(loadTheatrical);
           Sedang &amp; Akan Tayang di Bioskop
         </h1>
         <p class="mt-1.5 text-sm text-ink-muted">
-          Daftar film non-anime dari layanan bioskop disaring otomatis; pilih jadwal tayang untuk melihat peta kursi dan memesan tiket.
+          Panduan lengkap film anime yang sedang atau akan tayang di Kota Medan beserta lokasi bioskop, studio, jam tayang, dan estimasi harga tiket.
         </p>
       </div>
 
-      <!-- Tab Filter Status Tayang -->
-      <div class="inline-flex rounded-xl border border-stone-200 bg-white p-1 text-xs font-semibold">
+      <!-- Filter Pencarian Lokasi & Tab Status Tayang -->
+      <div class="flex flex-col gap-2.5 sm:items-end">
+        <div class="relative w-full sm:w-64">
+          <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" :stroke-width="1.75" />
+          <input
+            v-model="venueQuery"
+            type="text"
+            placeholder="Filter bioskop, kecamatan, judul..."
+            class="input-field !py-1.5 !pl-8 text-xs"
+          />
+        </div>
+        <div class="inline-flex rounded-xl border border-white/10 bg-charcoal-elevated p-1 text-xs font-semibold">
         <button
           type="button"
           class="rounded-lg px-3.5 py-2 transition-colors"
-          :class="statusFilter === 'ALL' ? 'bg-charcoal text-white' : 'text-ink-muted hover:text-ink-heading'"
+          :class="statusFilter === 'ALL' ? 'bg-white/15 text-white' : 'text-ink-muted hover:text-ink-heading'"
           @click="statusFilter = 'ALL'"
         >
           Semua ({{ movies.length }})
@@ -75,19 +103,20 @@ onMounted(loadTheatrical);
           Akan Tayang
         </button>
       </div>
+      </div>
     </div>
 
-    <div v-if="errorMsg" class="rounded-2xl border border-rose-200 bg-white p-6 text-center text-sm text-crimson">
+    <div v-if="errorMsg" class="rounded-2xl border border-crimson/40 bg-charcoal-elevated p-6 text-center text-sm text-crimson">
       {{ errorMsg }}
     </div>
 
     <div v-else-if="loading" class="space-y-6">
-      <div v-for="n in 3" :key="n" class="h-64 animate-pulse rounded-2xl bg-stone-200/70" />
+      <div v-for="n in 3" :key="n" class="h-64 animate-pulse rounded-2xl bg-charcoal-elevated" />
     </div>
 
     <div
       v-else-if="filteredMovies.length === 0"
-      class="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center text-sm text-ink-muted"
+      class="rounded-2xl border border-dashed border-white/15 bg-charcoal-elevated p-12 text-center text-sm text-ink-muted"
     >
       Belum ada film anime pada kategori penayangan ini.
     </div>
@@ -96,7 +125,8 @@ onMounted(loadTheatrical);
       <section
         v-for="movie in filteredMovies"
         :key="movie.anime_id"
-        class="grid gap-6 rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-6 lg:grid-cols-12"
+        v-reveal
+        class="grid gap-6 rounded-2xl border border-white/10 bg-charcoal-elevated p-5 sm:p-6 lg:grid-cols-12"
       >
         <!-- Info Film Anime -->
         <div class="flex flex-col gap-5 sm:flex-row lg:col-span-5">
@@ -117,7 +147,7 @@ onMounted(loadTheatrical);
                 <Film class="h-3 w-3" :stroke-width="2" />
                 {{ getScreeningBadge(movie.screening_status).label }}
               </span>
-              <span class="rounded border border-stone-200 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+              <span class="rounded border border-white/10 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
                 {{ movie.rating_code || 'PG-13' }}
               </span>
             </div>

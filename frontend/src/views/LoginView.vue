@@ -1,9 +1,10 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { LogIn, ShieldCheck } from 'lucide-vue-next';
+import { LogIn } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
+import AuthCharacterStage from '@/components/AuthCharacterStage.vue';
 
 const auth = useAuthStore();
 const toast = useToastStore();
@@ -39,34 +40,23 @@ async function handleSubmit() {
     fieldErrors.value = err.errors || {};
   }
 }
-
-function fillDemo(type) {
-  if (type === 'admin') {
-    form.identifier = 'admin@anicine.local';
-    form.password = 'Admin#AniCine2026';
-  } else {
-    form.identifier = 'user@anicine.local';
-    form.password = 'User#AniCine2026';
-  }
-}
 </script>
 
 <template>
-  <div class="mx-auto max-w-md px-4 py-12 sm:px-6">
-    <div class="ticket-card p-6 sm:p-8">
+  <AuthCharacterStage card-width-class="max-w-md">
       <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
-        Autentikasi JWT · AniCine
+        Masuk Akun · AniCine
       </p>
       <h1 class="mt-1 font-display text-2xl font-bold text-ink-heading">
         Masuk ke Akun Anda
       </h1>
       <p class="mt-1 text-sm text-ink-muted">
-        Masuk untuk memesan kursi bioskop anime dan mengelola daftar tontonan pribadi.
+        Masuk untuk menulis ulasan, memberi rating anime, dan mengelola daftar tontonan pribadi.
       </p>
 
       <div
         v-if="errorMsg"
-        class="mt-4 rounded-xl border border-rose-200 bg-crimson-soft/50 px-4 py-3 text-sm text-crimson"
+        class="mt-4 rounded-xl border border-crimson/40 bg-crimson-soft/50 px-4 py-3 text-sm text-crimson"
       >
         {{ errorMsg }}
       </div>
@@ -119,22 +109,5 @@ function fillDemo(type) {
           Daftar sekarang
         </RouterLink>
       </p>
-
-      <!-- Bantuan Pengujian Cepat Akun Demo -->
-      <div class="mt-6 border-t border-dashed border-stone-200 pt-5">
-        <p class="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
-          <ShieldCheck class="h-3.5 w-3.5 text-crimson" :stroke-width="1.75" />
-          Akses Cepat Akun Demo Pengujian
-        </p>
-        <div class="mt-2.5 grid grid-cols-2 gap-2">
-          <button type="button" class="btn-secondary !py-1.5 text-xs" @click="fillDemo('user')">
-            Isi Member Demo
-          </button>
-          <button type="button" class="btn-secondary !py-1.5 text-xs" @click="fillDemo('admin')">
-            Isi Admin Demo
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  </AuthCharacterStage>
 </template>

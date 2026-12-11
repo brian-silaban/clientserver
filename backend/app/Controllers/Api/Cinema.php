@@ -6,8 +6,8 @@ use App\Libraries\CinemaService;
 
 /**
  * Controller API Cinema (`/api/v1/cinema/*`)
- * Menyediakan layanan baca informasi jadwal tayang & peta kursi bioskop Medan
- * khusus film anime melalui adapter `CinemaService` (Hybrid EXTERNAL_API / LOCAL_FALLBACK Read-Only).
+ * Menyediakan layanan baca (READ-ONLY) informasi film anime bioskop, jadwal penayangan,
+ * serta daftar lokasi bioskop & studio di Kota Medan melalui `CinemaService`.
  */
 class Cinema extends BaseApiController
 {
@@ -20,11 +20,11 @@ class Cinema extends BaseApiController
 
     /**
      * GET /api/v1/cinema/status
-     * Status koneksi integrasi bioskop (EXTERNAL_API vs LOCAL_FALLBACK Read-Only).
+     * Status koneksi integrasi bioskop (EXTERNAL_API NontonYuk vs LOCAL_FALLBACK Read-Only).
      */
     public function status()
     {
-        return $this->respondSuccess($this->cinema->getStatus(), 'Status layanan integrasi bioskop Medan.');
+        return $this->respondSuccess($this->cinema->getStatus(), 'Status layanan informasi bioskop Medan.');
     }
 
     /**
@@ -33,10 +33,10 @@ class Cinema extends BaseApiController
      */
     public function movies()
     {
-        $q             = $this->request->getGet('q');
-        $animeOnlyRaw  = $this->request->getGet('anime_only');
-        $animeOnly     = ($animeOnlyRaw === null) ? true : filter_var($animeOnlyRaw, FILTER_VALIDATE_BOOLEAN);
-        $movies        = $this->cinema->getMovies($q !== null ? (string) $q : null, $animeOnly);
+        $q            = $this->request->getGet('q');
+        $animeOnlyRaw = $this->request->getGet('anime_only');
+        $animeOnly    = ($animeOnlyRaw === null) ? true : filter_var($animeOnlyRaw, FILTER_VALIDATE_BOOLEAN);
+        $movies       = $this->cinema->getMovies($q !== null ? (string) $q : null, $animeOnly);
 
         return $this->respondSuccess($movies, 'Daftar film anime di bioskop Medan.', 200, [
             'total' => count($movies),
@@ -45,7 +45,7 @@ class Cinema extends BaseApiController
 
     /**
      * GET /api/v1/cinema/showtimes
-     * Jadwal penayangan KHUSUS film anime di bioskop Medan.
+     * Jadwal penayangan KHUSUS film anime di bioskop Medan (tanpa denah kursi/booking).
      * Query params: `?anime_id=`, `?movie_id=`, `?date=YYYY-MM-DD`, `?cinema=`
      */
     public function showtimes()
@@ -60,7 +60,6 @@ class Cinema extends BaseApiController
         if ($movieId !== null && ctype_digit((string) $movieId)) {
             $resolvedMovieId = (int) $movieId;
         } elseif ($animeId !== null && ctype_digit((string) $animeId)) {
-            // Cari cinema_movie_id dari anitrack.anime_cinema_map untuk anime_id yang diminta
             $mapped = $this->cinema->getMappedMoviesByCinemaId(true);
             foreach ($mapped as $cMovieId => $row) {
                 if ((int) $row['anime_id'] === (int) $animeId) {
@@ -89,26 +88,8 @@ class Cinema extends BaseApiController
     }
 
     /**
-     * GET /api/v1/cinema/showtimes/{id}/seats
-     * Pratinjau denah kursi studio & ketersediaan kursi secara real-time (terbuka untuk Guest & Member).
-     */
-    public function showtimeSeats($id = null)
-    {
-        if (! ctype_digit((string) $id)) {
-            return $this->respondValidationError(['showtime_id' => 'ID jadwal tayang harus berupa angka valid.']);
-        }
-
-        $seatMap = $this->cinema->getShowtimeSeats((int) $id);
-        if ($seatMap === null) {
-            return $this->respondError("Jadwal tayang anime dengan ID {$id} tidak ditemukan.", 404);
-        }
-
-        return $this->respondSuccess($seatMap, 'Denah kursi studio untuk jadwal tayang anime.');
-    }
-
-    /**
      * GET /api/v1/cinema/studios
-     * Daftar bioskop & studio di Kota Medan.
+     * Daftar jaringan bioskop, alamat, kecamatan, dan studio di Kota Medan.
      */
     public function studios()
     {

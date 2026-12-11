@@ -3,8 +3,10 @@ import { ref, reactive, onMounted } from 'vue';
 import { Search, Plus, Pencil, Trash2, X, ChevronLeft, ChevronRight } from 'lucide-vue-next';
 import { http } from '@/api/http';
 import { useToastStore } from '@/stores/toast';
+import { useConfirmStore } from '@/stores/confirm';
 
 const toast = useToastStore();
+const confirmDialog = useConfirmStore();
 
 const items = ref([]);
 const pager = ref({ current_page: 1, total_pages: 1, total_data: 0 });
@@ -30,6 +32,8 @@ const form = reactive({
   rating_id: 3,
   score: '',
   premiered_year: 2026,
+  synopsis: '',
+  trailer_youtube_id: '',
   background: '',
   version: 1,
 });
@@ -78,6 +82,8 @@ function openCreateModal() {
     rating_id: 3,
     score: '8.50',
     premiered_year: 2026,
+    synopsis: '',
+    trailer_youtube_id: '',
     background: '',
     version: 1,
   });
@@ -102,6 +108,8 @@ async function openEditModal(row) {
       rating_id: detail.rating_id ? Number(detail.rating_id) : '',
       score: detail.score ?? '',
       premiered_year: detail.premiered_year || '',
+      synopsis: detail.synopsis || '',
+      trailer_youtube_id: detail.trailer_youtube_id || '',
       background: detail.background || '',
       version: Number(detail.version || 1),
     });
@@ -127,6 +135,8 @@ async function submitForm() {
     rating_id: form.rating_id === '' ? '' : Number(form.rating_id),
     score: form.score === '' ? '' : String(form.score),
     premiered_year: form.premiered_year === '' ? '' : Number(form.premiered_year),
+    synopsis: form.synopsis,
+    trailer_youtube_id: form.trailer_youtube_id,
     background: form.background,
   };
 
@@ -153,7 +163,14 @@ async function submitForm() {
 }
 
 async function deleteAnime(row) {
-  if (!window.confirm(`Hapus anime "${row.title}" (#${row.anime_id})?`)) return;
+  const confirmed = await confirmDialog.ask({
+    title: 'Hapus Anime?',
+    message: `Hapus anime "${row.title}" (#${row.anime_id}) secara permanen dari katalog?`,
+    confirmText: 'Ya, Hapus',
+    cancelText: 'Batal',
+    variant: 'danger',
+  });
+  if (!confirmed) return;
   try {
     await http.delete(`/anime/${row.anime_id}`);
     toast.info(`Anime #${row.anime_id} berhasil dihapus.`);
@@ -174,7 +191,7 @@ onMounted(() => {
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
-          CRUD Katalog · Optimistic Locking &amp; Audit Trigger
+          Manajemen Katalog · AniCine
         </p>
         <h1 class="mt-1 font-display text-2xl font-bold text-ink-heading">Kelola Katalog Anime</h1>
       </div>
@@ -192,9 +209,9 @@ onMounted(() => {
       <button type="submit" class="btn-secondary">Cari</button>
     </form>
 
-    <div class="overflow-hidden rounded-2xl border border-stone-200/90 bg-white">
+    <div class="overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated">
       <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-stone-200 text-left text-sm">
+        <table class="min-w-full divide-y divide-white/10 text-left text-sm">
           <thead class="bg-subtle/60 text-xs font-semibold uppercase text-ink-muted">
             <tr>
               <th class="px-4 py-3">ID</th>
@@ -206,7 +223,7 @@ onMounted(() => {
               <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-stone-100">
+          <tbody class="divide-y divide-white/10">
             <tr v-if="loading">
               <td colspan="7" class="px-4 py-8 text-center text-ink-muted">Memuat katalog...</td>
             </tr>
@@ -240,7 +257,7 @@ onMounted(() => {
         </table>
       </div>
 
-      <div class="flex items-center justify-between border-t border-stone-200 px-4 py-3 text-xs text-ink-muted tabular-nums">
+      <div class="flex items-center justify-between border-t border-white/10 px-4 py-3 text-xs text-ink-muted tabular-nums">
         <span>Halaman {{ pager.current_page }} dari {{ pager.total_pages }} ({{ Number(pager.total_data).toLocaleString('id-ID') }} judul)</span>
         <div class="flex gap-2">
           <button
@@ -265,8 +282,8 @@ onMounted(() => {
 
     <!-- Modal Tambah / Edit Anime -->
     <div v-if="modalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-        <div class="mb-4 flex items-center justify-between border-b border-stone-200 pb-3">
+      <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-charcoal-elevated p-6 shadow-xl">
+        <div class="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
           <h2 class="font-display text-xl font-bold text-ink-heading">
             {{ editingId ? `Edit Anime #${editingId} (v${form.version})` : 'Tambah Anime Baru' }}
           </h2>
@@ -347,11 +364,30 @@ onMounted(() => {
           </div>
 
           <div>
-            <label class="mb-1 block text-xs font-semibold text-ink-heading">Sinopsis / Catatan Katalog</label>
-            <textarea v-model="form.background" rows="3" class="input-field" />
+            <label class="mb-1 block text-xs font-semibold text-ink-heading">
+              ID Trailer YouTube Resmi (11 karakter, opsional)
+            </label>
+            <input
+              v-model="form.trailer_youtube_id"
+              type="text"
+              maxlength="11"
+              placeholder="Contoh: k4xGqY5IDBE"
+              class="input-field font-mono text-xs"
+            />
+            <p v-if="formErrors.trailer_youtube_id" class="mt-1 text-xs text-crimson">{{ formErrors.trailer_youtube_id }}</p>
           </div>
 
-          <div class="flex justify-end gap-2 border-t border-stone-200 pt-4">
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-ink-heading">Sinopsis Cerita (Bahasa Indonesia)</label>
+            <textarea v-model="form.synopsis" rows="4" class="input-field" placeholder="Tuliskan ringkasan cerita anime..." />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-ink-heading">Catatan Tambahan (Opsional)</label>
+            <textarea v-model="form.background" rows="2" class="input-field" />
+          </div>
+
+          <div class="flex justify-end gap-2 border-t border-white/10 pt-4">
             <button type="button" class="btn-secondary" @click="modalOpen = false">Batal</button>
             <button type="submit" class="btn-primary" :disabled="saving">
               {{ saving ? 'Menyimpan...' : 'Simpan Data' }}

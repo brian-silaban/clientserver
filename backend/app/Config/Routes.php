@@ -6,7 +6,7 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('/', 'Home::index');
 
 // ============================================================================
-// REST API v1 — AniCine v2.0 (Port 8083)
+// REST API v1 — AniCine v2.1 (Port 8083)
 // ============================================================================
 // Tangani seluruh CORS preflight OPTIONS agar browser tidak menerima 404 sebelum filter Cors berjalan
 $routes->options('api/v1/(:any)', static function () {
@@ -21,19 +21,27 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
     $routes->post('auth/login', 'Auth::login', ['filter' => 'throttle:15,60']);
 
     // ------------------------------------------------------------------------
-    // 2. Katalog Anime & Jadwal Bioskop Anime — Terbuka untuk Publik (Guest)
+    // 2. Katalog Anime, Ulasan, Tonton Legal & Jadwal Bioskop (Read-Only Publik)
     // ------------------------------------------------------------------------
     $routes->get('anime', 'Anime::index');
     $routes->get('anime/meta', 'Anime::meta');
+    $routes->get('anime/trending', 'Anime::trending');
+    $routes->get('anime/upcoming', 'Anime::upcoming');
     $routes->get('anime/theatrical', 'Anime::theatrical');
     $routes->get('anime/tahun/(:num)', 'Anime::byYear/$1');
+    $routes->get('anime/(:num)/characters', 'Anime::characters/$1');
+    $routes->get('anime/(:num)/recommendations', 'Anime::recommendations/$1');
+    $routes->get('anime/(:num)/reviews', 'Review::byAnime/$1');
+    $routes->get('anime/(:num)/streaming-links', 'StreamingLink::byAnime/$1');
     $routes->get('anime/(:num)', 'Anime::show/$1');
 
     $routes->get('cinema/status', 'Cinema::status');
     $routes->get('cinema/movies', 'Cinema::movies');
     $routes->get('cinema/showtimes', 'Cinema::showtimes');
-    $routes->get('cinema/showtimes/(:num)/seats', 'Cinema::showtimeSeats/$1');
     $routes->get('cinema/studios', 'Cinema::studios');
+
+    // Profil publik pengguna (hanya mengekspos data publik; tanpa email/birth_date)
+    $routes->get('users/(:segment)', 'Profile::show/$1');
 
     // ------------------------------------------------------------------------
     // 3. Endpoint Member & Admin (Wajib Login — JWT role: user atau admin)
@@ -41,19 +49,27 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
     $routes->group('', ['filter' => 'jwt:user,admin'], static function ($routes) {
         $routes->get('auth/me', 'Auth::me');
         $routes->put('auth/me', 'Auth::updateMe');
-
-        $routes->get('bookings', 'Booking::index');
-        $routes->get('bookings/(:num)', 'Booking::show/$1');
-        $routes->post('bookings/(:num)/pay', 'Booking::pay/$1');
-        $routes->post('bookings/(:num)/cancel', 'Booking::cancel/$1');
+        $routes->post('auth/avatar', 'Auth::uploadAvatar');
+        $routes->delete('auth/avatar', 'Auth::deleteAvatar');
 
         $routes->get('watchlist', 'Watchlist::index');
         $routes->put('watchlist/(:num)', 'Watchlist::upsert/$1');
         $routes->delete('watchlist/(:num)', 'Watchlist::delete/$1');
+
+        $routes->get('reviews/me', 'Review::myReviews');
+        $routes->put('reviews/(:num)', 'Review::update/$1');
+        $routes->delete('reviews/(:num)', 'Review::delete/$1');
+
+        // Interaksi ulasan (Bermanfaat & Balasan komentar 1 tingkat)
+        $routes->post('reviews/(:num)/helpful', 'ReviewInteraction::toggleHelpful/$1');
+        $routes->post('reviews/(:num)/replies', 'ReviewInteraction::addReply/$1');
+        $routes->delete('replies/(:num)', 'ReviewInteraction::deleteReply/$1');
     });
 
-    // Pembuatan booking dilindungi JWT + Rate Limiting
-    $routes->post('bookings', 'Booking::create', ['filter' => ['jwt:user,admin', 'throttle:20,60']]);
+    // Pembuatan ulasan & pelaporan dilindungi JWT + Rate Limiting
+    $routes->post('anime/(:num)/reviews', 'Review::create/$1', ['filter' => ['jwt:user,admin', 'throttle:20,60']]);
+    $routes->post('reviews/(:num)/report', 'ReviewInteraction::reportReview/$1', ['filter' => ['jwt:user,admin', 'throttle:15,60']]);
+    $routes->post('users/(:segment)/report', 'Profile::report/$1', ['filter' => ['jwt:user,admin', 'throttle:15,60']]);
 
     // ------------------------------------------------------------------------
     // 4. Endpoint Khusus Administrator (Wajib Login — JWT role: admin)
@@ -72,8 +88,18 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
         $routes->put('admin/theatrical/(:num)', 'Admin::updateTheatrical/$1');
         $routes->delete('admin/theatrical/(:num)', 'Admin::deleteTheatrical/$1');
 
-        $routes->get('admin/bookings', 'Admin::bookings');
-        $routes->patch('admin/bookings/(:num)/status', 'Admin::updateBookingStatus/$1');
+        // Moderasi Ulasan & Pusat Laporan Pengguna
+        $routes->get('admin/reviews', 'Admin::reviews');
+        $routes->patch('admin/reviews/(:num)/visibility', 'Admin::updateReviewVisibility/$1');
+        $routes->get('admin/reports', 'Admin::reports');
+        $routes->patch('admin/reports/review/(:num)', 'Admin::resolveReviewReport/$1');
+        $routes->patch('admin/reports/profile/(:num)', 'Admin::resolveProfileReport/$1');
+
+        // Manajemen Tautan Platform Tonton Legal
+        $routes->get('admin/streaming-links', 'StreamingLink::adminIndex');
+        $routes->post('admin/streaming-links', 'StreamingLink::create');
+        $routes->put('admin/streaming-links/(:num)', 'StreamingLink::update/$1');
+        $routes->delete('admin/streaming-links/(:num)', 'StreamingLink::delete/$1');
 
         $routes->get('admin/users', 'Admin::users');
         $routes->patch('admin/users/(:num)', 'Admin::updateUser/$1');

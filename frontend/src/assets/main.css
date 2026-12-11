@@ -5,26 +5,32 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    color-scheme: dark;
   }
 
   body {
-    background-color: #faf8f5;
-    color: #44403c;
+    background-color: #121316;
+    color: #d6d3d1;
     overflow-x: hidden;
   }
 
   h1, h2, h3 {
-    color: #1c1917;
+    color: #f5f5f4;
+  }
+
+  select option {
+    background-color: #1a1c20;
+    color: #f5f5f4;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-crimson px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-crimson-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-crimson px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-crimson-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink-heading transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-stone-100 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-ghost-dark {
@@ -32,10 +38,126 @@
   }
 
   .input-field {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-ink-heading placeholder:text-ink-muted transition-colors focus:border-crimson focus:outline-none focus:ring-2 focus:ring-crimson/15;
+    @apply w-full rounded-lg border border-white/15 bg-charcoal px-3.5 py-2.5 text-sm text-stone-100 placeholder:text-stone-400 transition-colors focus:border-crimson focus:outline-none focus:ring-2 focus:ring-crimson/25;
+  }
+
+  /* Ikon panah dropdown kustom agar sejajar & tidak menempel di tepi kanan */
+  select.input-field {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a8a29e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.9rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.5rem;
   }
 
   .ticket-card {
-    @apply rounded-2xl border border-stone-200/90 bg-white;
+    @apply rounded-2xl border border-white/10 bg-charcoal-elevated;
+  }
+}
+
+/* ============================================================================
+ * Animasi Halus & Editorial (Transisi Halaman, Modal, Scroll Reveal, Gelar)
+ * ============================================================================ */
+.page-fade-enter-active {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-fade-leave-active {
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 180ms ease;
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+}
+
+.dropdown-fade-enter-active {
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+}
+
+.dropdown-fade-leave-active {
+  transition: opacity 110ms ease-in, transform 110ms ease-in;
+}
+
+.dropdown-fade-enter-from,
+.dropdown-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+}
+
+.reveal-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-item.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Kilau halus khusus untuk gelar tertinggi Lv. 6 Supreme Being */
+.supreme-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(254, 243, 199, 0.35) 50%,
+    transparent 80%
+  );
+  transform: translateX(-140%);
+  animation: supreme-gleam 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes supreme-gleam {
+  0%,
+  72% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(140%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-fade-enter-active,
+  .page-fade-leave-active,
+  .modal-fade-enter-active,
+  .modal-fade-leave-active,
+  .dropdown-fade-enter-active,
+  .dropdown-fade-leave-active,
+  .reveal-item {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .supreme-sheen::after {
+    animation: none !important;
+    display: none;
   }
 }

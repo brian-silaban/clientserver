@@ -1,0 +1,5 @@
+# Cegah eksekusi skrip PHP atau file berbahaya di direktori upload avatar
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phar|pl|py|jsp|asp|sh|cgi|svg|html|htm)$">
+    Require all denied
+</FilesMatch>

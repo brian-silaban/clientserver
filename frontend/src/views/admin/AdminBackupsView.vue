@@ -62,40 +62,40 @@ onMounted(loadBackups);
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
-          BackupService · pg_dump -Fc via Akun Read-Only r_backup
+          Pencadangan Data · Panel Admin
         </p>
         <h1 class="mt-1 font-display text-2xl font-bold text-ink-heading">
-          Backup &amp; Verifikasi Database
+          Cadangan &amp; Verifikasi Data
         </h1>
       </div>
 
       <button type="button" class="btn-primary" :disabled="runningBackup" @click="triggerBackup">
         <Plus class="h-4 w-4" :stroke-width="1.75" />
-        {{ runningBackup ? 'Menjalankan pg_dump...' : 'Buat Backup Sekarang' }}
+        {{ runningBackup ? 'Membuat Cadangan...' : 'Buat Cadangan Sekarang' }}
       </button>
     </div>
 
-    <!-- Catatan Keamanan Standar Praktikum -->
-    <div class="rounded-2xl border border-stone-200 bg-subtle/60 p-4 text-xs leading-relaxed text-ink-body">
-      <p class="font-semibold text-ink-heading">Kebijakan Keamanan Backup (Standar PLMKB502)</p>
+    <!-- Catatan Keamanan -->
+    <div class="rounded-2xl border border-white/10 bg-subtle/60 p-4 text-xs leading-relaxed text-ink-body">
+      <p class="font-semibold text-ink-heading">Kebijakan Keamanan Cadangan Data</p>
       <p class="mt-1">
-        Arsip disimpan di <code class="font-mono">backend/writable/backups/</code> (di luar <code class="font-mono">public/</code>) memakai akun read-only <code class="font-mono">r_backup</code>. Endpoint <strong>restore</strong> dan <strong>unduh publik</strong> sengaja tidak dibuka lewat HTTP; uji restore penuh tingkat 4 dijalankan oleh DBA melalui <code class="font-mono">scripts/verify.sh</code> dan cron <code class="font-mono">php spark backup:run</code>.
+        Seluruh arsip cadangan disimpan di direktori aman terpisah di luar akses publik. Fitur pemulihan dan unduh langsung sengaja dinonaktifkan melalui web demi menjaga integritas dan keamanan data.
       </p>
     </div>
 
-    <div class="overflow-hidden rounded-2xl border border-stone-200/90 bg-white">
+    <div class="overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated">
       <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-stone-200 text-left text-sm">
+        <table class="min-w-full divide-y divide-white/10 text-left text-sm">
           <thead class="bg-subtle/60 text-xs font-semibold uppercase text-ink-muted">
             <tr>
               <th class="px-4 py-3">Nama File Arsip</th>
               <th class="px-4 py-3">Ukuran</th>
               <th class="px-4 py-3">Waktu Dibuat</th>
-              <th class="px-4 py-3">Hasil Verifikasi (SHA-256 &amp; TOC)</th>
+              <th class="px-4 py-3">Status Verifikasi</th>
               <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-stone-100">
+          <tbody class="divide-y divide-white/10">
             <tr v-if="loading">
               <td colspan="5" class="px-4 py-8 text-center text-ink-muted">Memuat daftar arsip...</td>
             </tr>
@@ -117,13 +117,13 @@ onMounted(loadBackups);
                   >
                     <CheckCircle2 v-if="verifyResults[item.file].checksum" class="h-3.5 w-3.5" />
                     <AlertTriangle v-else class="h-3.5 w-3.5" />
-                    SHA-256 {{ verifyResults[item.file].checksum ? 'OK' : 'GAGAL' }}
+                    Checksum {{ verifyResults[item.file].checksum ? 'Valid' : 'Gagal' }}
                   </span>
                   <span
                     class="inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold tabular-nums"
                     :class="verifyResults[item.file].readable ? 'bg-emeraldok-soft text-emeraldok' : 'bg-crimson-soft text-crimson'"
                   >
-                    TOC {{ verifyResults[item.file].readable ? `${verifyResults[item.file].toc_entries} objek` : 'RUSAK' }}
+                    Struktur {{ verifyResults[item.file].readable ? `${verifyResults[item.file].toc_entries} objek` : 'Rusak' }}
                   </span>
                 </div>
                 <span v-else class="text-ink-muted">Belum diverifikasi di sesi ini</span>

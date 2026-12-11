@@ -14,7 +14,7 @@ defineProps({
 <template>
   <RouterLink
     :to="`/anime/${anime.anime_id}`"
-    class="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-all hover:border-stone-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+    class="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated transition-all hover:border-white/15 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
   >
     <!-- Poster Rasio 2:3 dengan Gradient Scrim -->
     <div class="relative aspect-[2/3] w-full overflow-hidden bg-charcoal">
@@ -74,11 +74,11 @@ defineProps({
           {{ anime.title }}
         </h3>
         <p class="mt-0.5 line-clamp-1 text-xs text-ink-muted">
-          {{ anime.title_english || anime.title_japanese || 'Arsip db_anitrack' }}
+          {{ anime.title_english || anime.title_japanese || 'Katalog AniCine' }}
         </p>
       </div>
 
-      <div class="flex items-center justify-between border-t border-stone-100 pt-2 text-[11px] text-ink-muted tabular-nums">
+      <div class="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-ink-muted tabular-nums">
         <span>
           {{ anime.duration_min ? `${anime.duration_min} mnt` : anime.episodes ? `${anime.episodes} eps` : 'Info' }}
         </span>

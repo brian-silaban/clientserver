@@ -35,23 +35,16 @@ Jangan pernah menggabungkan seluruh aplikasi ke dalam satu halaman panjang. Tera
    - Baris pencarian & filter bersih (Tipe Media, Genre, Tahun, Urutan) + grid poster seragam `aspect-[2/3]` dengan badge indikator *"Tayang di Medan"* untuk anime yang terpetakan aktif + kontrol paginasi jelas.
 3. **Detail Anime (`AnimeDetailView.vue`):**
    - Layout 2 kolom asimetris:
-     - **Kolom Kiri:** Poster `aspect-[2/3]`, judul multi-bahasa, skor, rating usia, durasi, genre, studio, sinopsis, dan tombol aksi *"Simpan ke Watchlist"* (mengarahkan ke Login jika Guest).
-     - **Kolom Kanan:** Panel jadwal bioskop Medan bergaya *ticket stub* (dikelompokkan per bioskop & tanggal, tipe studio, jam tayang, harga, sisa kursi, dan tombol langsung *"Pilih Kursi"*).
+     - **Kolom Kiri:** Poster `aspect-[2/3]`, judul multi-bahasa, skor katalog & rating komunitas, rating usia, durasi, genre, studio, sinopsis, panel *Watchlist*, dan seksi **Rating & Ulasan Komunitas (`AnimeReviewSection.vue`)** lengkap dengan proteksi spoiler.
+     - **Kolom Kanan:** Panel **"Tonton di Mana?"** berisi tombol **Tonton Secara Legal (`LegalWatchPanel.vue`)** dan informasi jadwal bioskop Medan bergaya *ticket stub* (*read-only*: bioskop, alamat, studio, tanggal, jam tayang WIB, estimasi harga tiket).
 4. **Halaman Anime di Bioskop (`CinemaScheduleView.vue`):**
-   - Tab filter **Sedang Tayang (`NOW_SHOWING`)** dan **Akan Tayang (`UPCOMING`)**, filter tanggal & jaringan bioskop Medan. Hanya menampilkan film anime.
-5. **Pemilihan Kursi & Checkout (`SeatBookingView.vue`):**
-   - Visual layar bioskop melengkung minimalis di atas, grid kursi proporsional dengan legenda kontras tinggi:
-     - **Tersedia:** Outline `stone-300` di atas permukaan terang/gelap yang jelas.
-     - **Dipilih:** *Crimson Curtain* (`#BE123C`) teks putih.
-     - **Terisi:** `stone-300`/`stone-700` *disabled* dengan pola/ikon silang jelas (tidak hanya bergantung pada warna untuk aksesibilitas).
-   - Panel ringkasan tiket (*sticky* di desktop, bottom bar di mobile): daftar kursi (`A1, A2`), jumlah tiket, total harga (`tabular-nums`), dan tombol *"Pesan Tiket"* (untuk Guest tampil banner *"Masuk untuk melanjutkan pemesanan"*).
-6. **Tiket Saya (`MyTicketsView.vue`) & Watchlist (`MyWatchlistView.vue`):**
-   - E-ticket bergaya sobekan tiket (*perforated border-dashed*) dengan `booking_code` monospasi (`JetBrains Mono`), status badge jelas (`PENDING` amber, `PAID` emerald, `CANCELLED` stone/rose), serta tombol bayar/batal.
-   - Watchlist dilengkapi ringkasan statistik dari `v_user_stats` (jumlah *Watching, Completed, Mean Score, Episodes*) dan kontrol update progres episode langsung.
-7. **Autentikasi (`LoginView.vue` & `RegisterView.vue`):**
+   - Tab filter **Sedang Tayang (`NOW_SHOWING`)** dan **Akan Tayang (`UPCOMING`)**, plus filter pencarian nama bioskop/kecamatan Medan. Hanya menampilkan film anime secara informatif (*read-only*).
+5. **Watchlist (`MyWatchlistView.vue`):**
+   - Dilengkapi ringkasan statistik dari `v_user_stats` (jumlah *Watching, Completed, Mean Score, Episodes*) dan kontrol update progres episode langsung.
+6. **Autentikasi (`LoginView.vue` & `RegisterView.vue`):**
    - Layout *editorial split* atau kartu terpusat rapi di atas latar *Warm Stone* dengan validasi per field yang jelas (HTTP `422`), tanpa gradien neon.
-8. **Panel Admin (`AdminLayout.vue` & `views/admin/*`):**
-   - Sidebar navigasi ramping (`#121316` atau `#1C1917`), area kerja `#FAF8F5` berdensitas tinggi, tabel data rapi dengan `tabular-nums`, diff JSON `old_data` vs `new_data` yang mudah dibaca pada **Audit Log Viewer**, serta status checksum/readable yang jelas pada **Panel Backup**.
+7. **Panel Admin (`AdminLayout.vue` & `views/admin/*`):**
+   - Sidebar navigasi ramping (`#121316` atau `#1C1917`), area kerja `#FAF8F5` berdensitas tinggi, mencakup Dashboard, Katalog Anime, Pemetaan Bioskop, **Moderasi Ulasan (`AdminReviewsView.vue`)**, **Tautan Tonton Legal (`AdminStreamingView.vue`)**, Pengguna, **Audit Log Viewer**, serta **Panel Backup**.
 
 ---
 

@@ -1,5 +1,7 @@
+import { API_ORIGIN } from '@/api/http';
+
 /**
- * Utilitas pemformatan mata uang, waktu WIB, tanggal Indonesia, status badge, & fallback poster.
+ * Utilitas pemformatan mata uang, waktu WIB, tanggal Indonesia, status badge, gelar XP, & fallback poster.
  */
 
 export const POSTER_FALLBACK_SVG =
@@ -58,23 +60,156 @@ export function getScreeningBadge(status) {
   return { label: 'Selesai Tayang', className: 'bg-stone-600 text-stone-100' };
 }
 
-export function getPaymentBadge(status) {
-  switch (status) {
-    case 'PAID':
-      return { label: 'Lunas', className: 'bg-emeraldok-soft text-emeraldok border-emerald-200' };
-    case 'PENDING':
-      return { label: 'Menunggu Bayar', className: 'bg-ambercine-soft text-ambercine border-amber-200' };
-    case 'CANCELLED':
-      return { label: 'Dibatalkan', className: 'bg-stone-100 text-ink-muted border-stone-200' };
-    case 'EXPIRED':
-      return { label: 'Kedaluwarsa', className: 'bg-crimson-soft text-crimson border-rose-200' };
+export function getAccessTypeBadge(accessType) {
+  switch (accessType) {
+    case 'FREE':
+      return { label: 'Gratis Resmi', className: 'bg-emeraldok-soft text-emeraldok border-emerald-500/30' };
+    case 'FREEMIUM':
+      return { label: 'Freemium', className: 'bg-ambercine-soft text-ambercine border-amber-500/30' };
+    case 'RENT':
+      return { label: 'Sewa / Beli', className: 'bg-subtle text-ink-body border-white/15' };
+    case 'SUBSCRIPTION':
     default:
-      return { label: status || '-', className: 'bg-stone-100 text-ink-body border-stone-200' };
+      return { label: 'Langganan', className: 'bg-subtle text-ink-slate border-white/15' };
   }
 }
 
 export function onPosterError(event) {
   if (event?.target && event.target.src !== POSTER_FALLBACK_SVG) {
     event.target.src = POSTER_FALLBACK_SVG;
+  }
+}
+
+/**
+ * Mengubah path media relatif server (contoh: `/uploads/avatars/...`) menjadi URL penuh.
+ */
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  const str = String(url).trim();
+  if (str.startsWith('http://') || str.startsWith('https://') || str.startsWith('data:') || str.startsWith('blob:')) {
+    return str;
+  }
+  return `${API_ORIGIN}${str.startsWith('/') ? '' : '/'}${str}`;
+}
+
+/**
+ * Konfigurasi identitas visual 6 tingkatan gelar pengguna AniCine.
+ */
+export const RANK_TIERS = [
+  {
+    level: 1,
+    key: 'mortal',
+    title: 'Mortal',
+    min_xp: 0,
+    next_xp: 50,
+    rangeLabel: '0–49 XP',
+    badgeClass: 'border-stone-500/35 bg-stone-500/15 text-stone-300',
+    iconClass: 'text-stone-400',
+    ringClass: 'ring-1 ring-stone-500/50',
+    barClass: 'bg-stone-400',
+  },
+  {
+    level: 2,
+    key: 'apostle',
+    title: 'Apostle',
+    min_xp: 50,
+    next_xp: 130,
+    rangeLabel: '50–129 XP',
+    badgeClass: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+    iconClass: 'text-emerald-400',
+    ringClass: 'ring-2 ring-emerald-400/75',
+    barClass: 'bg-emerald-400',
+  },
+  {
+    level: 3,
+    key: 'demigod',
+    title: 'Demigod',
+    min_xp: 130,
+    next_xp: 250,
+    rangeLabel: '130–249 XP',
+    badgeClass: 'border-sky-400/45 bg-sky-500/15 text-sky-200',
+    iconClass: 'text-sky-300',
+    ringClass: 'ring-2 ring-sky-400/80',
+    barClass: 'bg-sky-400',
+  },
+  {
+    level: 4,
+    key: 'monarch',
+    title: 'Monarch',
+    min_xp: 250,
+    next_xp: 450,
+    rangeLabel: '250–449 XP',
+    badgeClass: 'border-crimson/60 bg-crimson/20 text-rose-200',
+    iconClass: 'text-rose-400',
+    ringClass: 'ring-2 ring-crimson',
+    barClass: 'bg-crimson',
+  },
+  {
+    level: 5,
+    key: 'celestial',
+    title: 'Celestial',
+    min_xp: 450,
+    next_xp: 750,
+    rangeLabel: '450–749 XP',
+    badgeClass: 'border-amber-400/60 bg-amber-500/20 text-amber-200',
+    iconClass: 'text-amber-300',
+    ringClass: 'ring-2 ring-amber-400',
+    barClass: 'bg-amber-400',
+  },
+  {
+    level: 6,
+    key: 'supreme_being',
+    title: 'Supreme Being',
+    min_xp: 750,
+    next_xp: null,
+    rangeLabel: '750+ XP',
+    badgeClass:
+      'supreme-sheen border-amber-400/75 bg-gradient-to-r from-amber-500/25 via-rose-500/25 to-amber-500/25 text-amber-200 shadow-[0_0_16px_rgba(245,158,11,0.28)]',
+    iconClass: 'text-amber-300',
+    ringClass: 'ring-2 ring-amber-400 shadow-[0_0_14px_rgba(245,158,11,0.45)]',
+    barClass: 'bg-gradient-to-r from-crimson via-amber-400 to-amber-300',
+  },
+];
+
+export function getRankMeta(level = 1, rankKey = '') {
+  if (rankKey) {
+    const byKey = RANK_TIERS.find((t) => t.key === rankKey);
+    if (byKey) return byKey;
+  }
+  const lv = Math.min(6, Math.max(1, Number(level || 1)));
+  return RANK_TIERS[lv - 1] || RANK_TIERS[0];
+}
+
+export const REVIEW_REPORT_REASONS = [
+  { value: 'SPOILER_NO_TAG', label: 'Spoiler Tanpa Penanda' },
+  { value: 'TOXIC', label: 'Kata Kasar / Ujaran Kebencian' },
+  { value: 'SPAM', label: 'Spam / Promosi Tidak Relevan' },
+  { value: 'OFF_TOPIC', label: 'Di Luar Topik Anime' },
+];
+
+export const PROFILE_REPORT_REASONS = [
+  { value: 'INAPPROPRIATE_AVATAR', label: 'Foto Profil Tidak Pantas' },
+  { value: 'TOXIC_BIO', label: 'Bio Mengandung Kata Kasar / Melanggar' },
+  { value: 'INAPPROPRIATE_USERNAME', label: 'Username Tidak Pantas' },
+  { value: 'SPAM', label: 'Akun Spam / Promosi' },
+];
+
+export function getReviewReportReasonLabel(code) {
+  return REVIEW_REPORT_REASONS.find((r) => r.value === code)?.label || code;
+}
+
+export function getProfileReportReasonLabel(code) {
+  return PROFILE_REPORT_REASONS.find((r) => r.value === code)?.label || code;
+}
+
+export function getReportStatusBadge(status) {
+  switch (status) {
+    case 'RESOLVED':
+      return { label: 'Ditindaklanjuti', className: 'bg-emeraldok-soft text-emeraldok border-emerald-500/30' };
+    case 'DISMISSED':
+      return { label: 'Ditolak', className: 'bg-subtle text-ink-muted border-white/15' };
+    case 'OPEN':
+    default:
+      return { label: 'Menunggu Tinjauan', className: 'bg-ambercine-soft text-ambercine border-amber-500/35' };
   }
 }

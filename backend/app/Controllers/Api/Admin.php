@@ -4,6 +4,7 @@ namespace App\Controllers\Api;
 
 use App\Libraries\CinemaService;
 use App\Services\RlsContextService;
+use App\Services\UserRankService;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use Config\Database;
 use Throwable;
@@ -13,9 +14,9 @@ use Throwable;
  * Seluruh endpoint pada controller ini dilindungi oleh filter `jwt:admin`.
  *
  * Mencakup:
- * - Dashboard metrik sistem
+ * - Dashboard metrik sistem (katalog, penayangan bioskop, ulasan komunitas, tautan legal, audit)
  * - Manajemen pemetaan dinamis anime <-> film bioskop (`anitrack.anime_cinema_map`)
- * - Monitoring & pembaruan status seluruh pemesanan tiket (`anitrack.cinema_bookings`)
+ * - Moderasi ulasan komunitas (`anitrack.anime_review`)
  * - Manajemen akun pengguna & role (`anitrack.app_user`)
  * - Audit Log Viewer (`anitrack.audit_log`)
  */
@@ -23,7 +24,7 @@ class Admin extends BaseApiController
 {
     /**
      * GET /api/v1/admin/dashboard
-     * Ringkasan statistik katalog, penayangan bioskop, transaksi tiket, akun, dan audit.
+     * Ringkasan statistik katalog, penayangan bioskop, ulasan komunitas, tautan legal, akun, dan audit.
      */
     public function dashboard()
     {
@@ -37,18 +38,29 @@ class Admin extends BaseApiController
         $nowShowingCnt  = (int) ($db->query("SELECT COUNT(*) AS cnt FROM anitrack.anime_cinema_map WHERE screening_status = 'NOW_SHOWING'")->getRowArray()['cnt'] ?? 0);
         $upcomingCnt    = (int) ($db->query("SELECT COUNT(*) AS cnt FROM anitrack.anime_cinema_map WHERE screening_status = 'UPCOMING'")->getRowArray()['cnt'] ?? 0);
         $registeredUser = (int) ($db->query('SELECT COUNT(*) AS cnt FROM anitrack.app_user WHERE email IS NOT NULL')->getRowArray()['cnt'] ?? 0);
-        $bookingStats   = $db->query(<<<'SQL'
+        $reviewStats    = $db->query(<<<'SQL'
             SELECT
-                COUNT(*) AS total_bookings,
-                COUNT(*) FILTER (WHERE payment_status = 'PAID') AS paid_bookings,
-                COUNT(*) FILTER (WHERE payment_status = 'PENDING') AS pending_bookings,
-                COUNT(*) FILTER (WHERE payment_status = 'CANCELLED') AS cancelled_bookings,
-                COALESCE(SUM(total_price) FILTER (WHERE payment_status = 'PAID'), 0) AS total_revenue
-            FROM anitrack.cinema_bookings
+                COUNT(*) AS total_reviews,
+                COUNT(*) FILTER (WHERE is_hidden = false) AS visible_reviews,
+                COUNT(*) FILTER (WHERE is_hidden = true) AS hidden_reviews,
+                ROUND(AVG(rating) FILTER (WHERE is_hidden = false)::numeric, 2) AS avg_community_rating
+            FROM anitrack.anime_review
         SQL)->getRowArray();
+
+        $streamingLinkCnt = (int) ($db->query(
+            'SELECT COUNT(*) AS cnt FROM anitrack.anime_streaming_link'
+        )->getRowArray()['cnt'] ?? 0);
 
         $audit24h = (int) ($db->query(
             "SELECT COUNT(*) AS cnt FROM anitrack.audit_log WHERE changed_at >= now() - interval '24 hours'"
+        )->getRowArray()['cnt'] ?? 0);
+
+        $openReviewReports = (int) ($db->query(
+            "SELECT COUNT(*) AS cnt FROM anitrack.review_report WHERE status = 'OPEN'"
+        )->getRowArray()['cnt'] ?? 0);
+
+        $openProfileReports = (int) ($db->query(
+            "SELECT COUNT(*) AS cnt FROM anitrack.user_profile_report WHERE status = 'OPEN'"
         )->getRowArray()['cnt'] ?? 0);
 
         $db->transCommit();
@@ -58,12 +70,19 @@ class Admin extends BaseApiController
             'now_showing_count' => $nowShowingCnt,
             'upcoming_count'    => $upcomingCnt,
             'registered_users'  => $registeredUser,
-            'bookings'          => [
-                'total'     => (int) ($bookingStats['total_bookings'] ?? 0),
-                'paid'      => (int) ($bookingStats['paid_bookings'] ?? 0),
-                'pending'   => (int) ($bookingStats['pending_bookings'] ?? 0),
-                'cancelled' => (int) ($bookingStats['cancelled_bookings'] ?? 0),
-                'revenue'   => (float) ($bookingStats['total_revenue'] ?? 0),
+            'community'         => [
+                'total_reviews'         => (int) ($reviewStats['total_reviews'] ?? 0),
+                'visible_reviews'       => (int) ($reviewStats['visible_reviews'] ?? 0),
+                'hidden_reviews'        => (int) ($reviewStats['hidden_reviews'] ?? 0),
+                'avg_community_rating'  => isset($reviewStats['avg_community_rating']) && $reviewStats['avg_community_rating'] !== null
+                    ? (float) $reviewStats['avg_community_rating']
+                    : null,
+                'total_streaming_links' => $streamingLinkCnt,
+            ],
+            'open_reports'      => [
+                'review'  => $openReviewReports,
+                'profile' => $openProfileReports,
+                'total'   => $openReviewReports + $openProfileReports,
             ],
             'audit_events_24h'  => $audit24h,
             'cinema_connection' => (new CinemaService())->getStatus(),
@@ -283,40 +302,67 @@ class Admin extends BaseApiController
     }
 
     /**
-     * GET /api/v1/admin/bookings
-     * Monitoring seluruh transaksi pemesanan tiket pengguna (melalui konteks RLS admin).
+     * GET /api/v1/admin/reviews
+     * Moderasi seluruh ulasan komunitas (termasuk yang disembunyikan, melalui konteks RLS admin).
      */
-    public function bookings()
+    public function reviews()
     {
-        $status  = strtoupper(trim((string) ($this->request->getGet('status') ?? '')));
-        $page    = $this->getPage();
-        $perPage = $this->getPerPage(20, 100);
-        $offset  = ($page - 1) * $perPage;
-        $db      = Database::connect('default');
+        $hiddenParam = strtolower(trim((string) ($this->request->getGet('hidden') ?? '')));
+        $q           = trim((string) ($this->request->getGet('q') ?? ''));
+        $page        = $this->getPage();
+        $perPage     = $this->getPerPage(20, 100);
+        $offset      = ($page - 1) * $perPage;
+        $db          = Database::connect('default');
 
-        $whereSql = '';
-        $params   = [];
-        if (in_array($status, ['PENDING', 'PAID', 'CANCELLED', 'EXPIRED'], true)) {
-            $whereSql = 'WHERE b.payment_status = ?';
-            $params[] = $status;
+        $where  = [];
+        $params = [];
+
+        if ($hiddenParam === 'true' || $hiddenParam === '1') {
+            $where[] = 'r.is_hidden = true';
+        } elseif ($hiddenParam === 'false' || $hiddenParam === '0') {
+            $where[] = 'r.is_hidden = false';
         }
+
+        if ($q !== '') {
+            $where[]  = '(a.title ILIKE ? OR u.username ILIKE ? OR r.title ILIKE ?)';
+            $pattern  = '%' . $q . '%';
+            $params[] = $pattern;
+            $params[] = $pattern;
+            $params[] = $pattern;
+        }
+
+        $whereSql = $where !== [] ? 'WHERE ' . implode(' AND ', $where) : '';
 
         $db->transBegin();
         RlsContextService::applyTransactionContext($db, $this->getAuthUser());
 
-        $totalData = (int) ($db->query("SELECT COUNT(*) AS cnt FROM anitrack.cinema_bookings b {$whereSql}", $params)->getRowArray()['cnt'] ?? 0);
-        $rows      = $db->query(
+        $totalData = (int) ($db->query(
+            "SELECT COUNT(*) AS cnt FROM anitrack.anime_review r JOIN anitrack.app_user u ON u.user_id = r.user_id JOIN anitrack.anime a ON a.anime_id = r.anime_id {$whereSql}",
+            $params
+        )->getRowArray()['cnt'] ?? 0);
+
+        $rows = $db->query(
             <<<SQL
                 SELECT
-                    b.*,
+                    r.review_id,
+                    r.user_id,
                     u.username,
                     u.email,
-                    a.title AS anime_title
-                FROM anitrack.cinema_bookings b
-                JOIN anitrack.app_user u ON u.user_id = b.user_id
-                JOIN anitrack.anime a ON a.anime_id = b.anime_id
+                    r.anime_id,
+                    a.title AS anime_title,
+                    r.rating,
+                    r.title,
+                    r.body,
+                    r.is_spoiler,
+                    r.is_hidden,
+                    r.version,
+                    r.created_at,
+                    r.updated_at
+                FROM anitrack.anime_review r
+                JOIN anitrack.app_user u ON u.user_id = r.user_id
+                JOIN anitrack.anime a ON a.anime_id = r.anime_id
                 {$whereSql}
-                ORDER BY b.created_at DESC
+                ORDER BY r.created_at DESC, r.review_id DESC
                 LIMIT ? OFFSET ?
             SQL,
             array_merge($params, [$perPage, $offset])
@@ -324,7 +370,18 @@ class Admin extends BaseApiController
 
         $db->transCommit();
 
-        return $this->respondSuccess($rows, 'Daftar seluruh pemesanan tiket bioskop.', 200, [
+        foreach ($rows as &$row) {
+            $row['review_id']  = (int) $row['review_id'];
+            $row['user_id']    = (int) $row['user_id'];
+            $row['anime_id']   = (int) $row['anime_id'];
+            $row['rating']     = (int) $row['rating'];
+            $row['is_spoiler'] = ($row['is_spoiler'] === true || $row['is_spoiler'] === 't');
+            $row['is_hidden']  = ($row['is_hidden'] === true || $row['is_hidden'] === 't');
+            $row['version']    = (int) ($row['version'] ?? 1);
+        }
+        unset($row);
+
+        return $this->respondSuccess($rows, 'Daftar ulasan komunitas untuk moderasi.', 200, [
             'pager' => [
                 'current_page' => $page,
                 'per_page'     => $perPage,
@@ -335,76 +392,84 @@ class Admin extends BaseApiController
     }
 
     /**
-     * PATCH /api/v1/admin/bookings/{id}/status
-     * Admin memperbarui status pembayaran booking (jika CANCELLED/EXPIRED, kursi dilepas otomatis).
+     * PATCH /api/v1/admin/reviews/{id}/visibility
+     * Admin menyembunyikan/menampilkan ulasan dalam transaksi ACID + rekalkulasi skor komunitas.
      */
-    public function updateBookingStatus($id = null)
+    public function updateReviewVisibility($id = null)
     {
         if (! ctype_digit((string) $id)) {
-            return $this->respondError('Pesanan tiket tidak ditemukan.', 404);
+            return $this->respondError('Ulasan tidak ditemukan.', 404);
         }
 
         $input = $this->getJsonInput();
-        if ($input === null) {
-            return $this->respondError('Body request harus berupa JSON dan tidak boleh kosong.', 400);
+        if ($input === null || ! array_key_exists('is_hidden', $input)) {
+            return $this->respondValidationError(['is_hidden' => 'Field is_hidden (boolean) wajib disertakan.']);
         }
 
-        $newStatus = strtoupper(trim((string) ($input['payment_status'] ?? '')));
-        if (! in_array($newStatus, ['PENDING', 'PAID', 'CANCELLED', 'EXPIRED'], true)) {
-            return $this->respondValidationError([
-                'payment_status' => 'Status pembayaran harus PENDING, PAID, CANCELLED, atau EXPIRED.',
-            ]);
-        }
-
-        $bookingId = (int) $id;
-        $db        = Database::connect('default');
+        $reviewId = (int) $id;
+        $isHidden = (bool) $input['is_hidden'];
+        $db       = Database::connect('default');
 
         try {
             $db->transBegin();
             RlsContextService::applyTransactionContext($db, $this->getAuthUser());
 
             $existing = $db->query(
-                'SELECT * FROM anitrack.cinema_bookings WHERE booking_id = ? FOR UPDATE',
-                [$bookingId]
+                'SELECT review_id, anime_id, user_id FROM anitrack.anime_review WHERE review_id = ? FOR UPDATE',
+                [$reviewId]
             )->getRowArray();
 
             if ($existing === null) {
                 $db->transRollback();
 
-                return $this->respondError('Pesanan tiket tidak ditemukan.', 404);
+                return $this->respondError('Ulasan tidak ditemukan.', 404);
             }
 
-            if (in_array($newStatus, ['CANCELLED', 'EXPIRED'], true)) {
-                $db->query('DELETE FROM anitrack.cinema_booking_seats WHERE booking_id = ?', [$bookingId]);
-            }
-
-            $paidAtSql      = $newStatus === 'PAID' ? 'COALESCE(paid_at, now())' : 'paid_at';
-            $cancelledAtSql = in_array($newStatus, ['CANCELLED', 'EXPIRED'], true) ? 'COALESCE(cancelled_at, now())' : 'cancelled_at';
+            $animeId = (int) $existing['anime_id'];
+            $db->query('SELECT anime_id FROM anitrack.anime WHERE anime_id = ? FOR UPDATE', [$animeId]);
 
             $updated = $db->query(
-                <<<SQL
-                    UPDATE anitrack.cinema_bookings
-                    SET payment_status = ?, paid_at = {$paidAtSql}, cancelled_at = {$cancelledAtSql},
-                        version = version + 1, updated_at = now()
-                    WHERE booking_id = ?
-                    RETURNING *
+                <<<'SQL'
+                    UPDATE anitrack.anime_review
+                    SET is_hidden = ?, version = version + 1, updated_at = now()
+                    WHERE review_id = ?
+                    RETURNING review_id, anime_id, user_id, rating, title, is_spoiler, is_hidden, version, updated_at
                 SQL,
-                [$newStatus, $bookingId]
+                [$isHidden ? 'true' : 'false', $reviewId]
             )->getRowArray();
+
+            $summaryRow = $db->query(
+                'SELECT r_community_score, r_review_count FROM anitrack.fn_recalc_anime_community_score(?)',
+                [$animeId]
+            )->getRowArray();
+
+            // Rekalkulasi XP & gelar penulis ulasan secara atomik
+            $db->query(
+                'SELECT * FROM anitrack.fn_recalc_user_xp(?)',
+                [(int) $existing['user_id']]
+            );
 
             $db->transCommit();
         } catch (Throwable $e) {
             $db->transRollback();
-            log_message('error', '[Admin::updateBookingStatus] ' . $e->getMessage());
+            log_message('error', '[Admin::updateReviewVisibility] ' . $e->getMessage());
 
-            return $this->respondError('Gagal memperbarui status pembayaran booking.', 500);
+            return $this->respondError('Gagal memperbarui status visibilitas ulasan.', 500);
         }
 
-        if (in_array($newStatus, ['CANCELLED', 'EXPIRED'], true)) {
-            (new CinemaService())->releasePartnerBooking($updated['partner_booking_id'] ?? null);
-        }
+        $updated['review_id']              = (int) $updated['review_id'];
+        $updated['anime_id']               = (int) $updated['anime_id'];
+        $updated['user_id']                = (int) $updated['user_id'];
+        $updated['rating']                 = (int) $updated['rating'];
+        $updated['is_spoiler']             = ($updated['is_spoiler'] === true || $updated['is_spoiler'] === 't');
+        $updated['is_hidden']              = ($updated['is_hidden'] === true || $updated['is_hidden'] === 't');
+        $updated['version']                = (int) ($updated['version'] ?? 1);
+        $updated['community_score']        = $summaryRow['r_community_score'] !== null ? (float) $summaryRow['r_community_score'] : null;
+        $updated['community_review_count'] = (int) ($summaryRow['r_review_count'] ?? 0);
 
-        return $this->respondSuccess($updated, "Status booking berhasil diubah menjadi {$newStatus}.");
+        $label = $isHidden ? 'disembunyikan' : 'ditampilkan kembali';
+
+        return $this->respondSuccess($updated, "Ulasan berhasil {$label} dan skor komunitas telah diperbarui.");
     }
 
     /**
@@ -417,6 +482,7 @@ class Admin extends BaseApiController
         $rows = $db->query(<<<'SQL'
             SELECT
                 user_id, username, email, role, gender, location, birth_date,
+                avatar_url, bio, xp, level,
                 anitrack.fn_hitung_umur(birth_date) AS age,
                 join_date, last_online, is_active, created_at
             FROM anitrack.app_user
@@ -425,9 +491,18 @@ class Admin extends BaseApiController
         SQL)->getResultArray();
 
         foreach ($rows as &$row) {
-            $row['user_id']   = (int) $row['user_id'];
-            $row['age']       = $row['age'] !== null ? (int) $row['age'] : null;
-            $row['is_active'] = ($row['is_active'] === true || $row['is_active'] === 't');
+            $rankInfo          = UserRankService::resolve(
+                (int) ($row['xp'] ?? 0),
+                (string) ($row['role'] ?? 'user'),
+                isset($row['level']) ? (int) $row['level'] : null
+            );
+            $row['user_id']    = (int) $row['user_id'];
+            $row['age']        = $row['age'] !== null ? (int) $row['age'] : null;
+            $row['is_active']  = ($row['is_active'] === true || $row['is_active'] === 't');
+            $row['xp']         = $rankInfo['xp'];
+            $row['level']      = $rankInfo['level'];
+            $row['rank_key']   = $rankInfo['rank_key'];
+            $row['rank_title'] = $rankInfo['rank_title'];
         }
         unset($row);
 
@@ -485,17 +560,424 @@ class Admin extends BaseApiController
                 UPDATE anitrack.app_user
                 SET role = ?, is_active = ?, version = version + 1, updated_at = now()
                 WHERE user_id = ?
-                RETURNING user_id, username, email, role, is_active, updated_at
+                RETURNING user_id, username, email, role, is_active, xp, level, updated_at
             SQL,
             [$role, $isActive ? 'true' : 'false', $targetUserId]
         )->getRowArray();
 
+        // Hitung ulang level agar Admin otomatis Lv. 6 Supreme Being dan mantan Admin kembali ke level XP aslinya
+        $xpRow = $db->query(
+            'SELECT r_xp, r_level FROM anitrack.fn_recalc_user_xp(?)',
+            [$targetUserId]
+        )->getRowArray();
+
         $db->transCommit();
 
-        $updated['user_id']   = (int) $updated['user_id'];
-        $updated['is_active'] = ($updated['is_active'] === true || $updated['is_active'] === 't');
+        $rankInfo = UserRankService::resolve(
+            (int) ($xpRow['r_xp'] ?? ($updated['xp'] ?? 0)),
+            (string) $updated['role'],
+            (int) ($xpRow['r_level'] ?? ($updated['level'] ?? 1))
+        );
+
+        $updated['user_id']    = (int) $updated['user_id'];
+        $updated['is_active']  = ($updated['is_active'] === true || $updated['is_active'] === 't');
+        $updated['xp']         = $rankInfo['xp'];
+        $updated['level']      = $rankInfo['level'];
+        $updated['rank_key']   = $rankInfo['rank_key'];
+        $updated['rank_title'] = $rankInfo['rank_title'];
 
         return $this->respondSuccess($updated, 'Data akun pengguna berhasil diperbarui.');
+    }
+
+    /**
+     * GET /api/v1/admin/reports
+     * Pusat Laporan Moderasi Admin: menggabungkan laporan ulasan & laporan profil dengan filter status.
+     */
+    public function reports()
+    {
+        $type   = strtolower(trim((string) ($this->request->getGet('type') ?? 'all')));
+        $status = strtoupper(trim((string) ($this->request->getGet('status') ?? 'OPEN')));
+
+        if (! in_array($type, ['all', 'review', 'profile'], true)) {
+            $type = 'all';
+        }
+        if (! in_array($status, ['OPEN', 'RESOLVED', 'DISMISSED', 'ALL'], true)) {
+            $status = 'OPEN';
+        }
+
+        $db = Database::connect('default');
+        $db->transBegin();
+        RlsContextService::applyTransactionContext($db, $this->getAuthUser());
+
+        $openReviewCnt  = (int) ($db->query("SELECT COUNT(*) AS cnt FROM anitrack.review_report WHERE status = 'OPEN'")->getRowArray()['cnt'] ?? 0);
+        $openProfileCnt = (int) ($db->query("SELECT COUNT(*) AS cnt FROM anitrack.user_profile_report WHERE status = 'OPEN'")->getRowArray()['cnt'] ?? 0);
+
+        $reviewReports  = [];
+        $profileReports = [];
+
+        if ($type === 'all' || $type === 'review') {
+            $whereSql = $status !== 'ALL' ? 'WHERE rr.status = ?' : '';
+            $params   = $status !== 'ALL' ? [$status] : [];
+
+            $reviewReports = $db->query(
+                <<<SQL
+                    SELECT
+                        rr.report_id,
+                        rr.review_id,
+                        rr.reason,
+                        rr.detail,
+                        rr.status,
+                        rr.admin_note,
+                        rr.resolved_at,
+                        rr.created_at,
+                        r.anime_id,
+                        a.title AS anime_title,
+                        r.rating AS review_rating,
+                        r.title AS review_title,
+                        r.body AS review_body,
+                        r.is_hidden AS review_is_hidden,
+                        author.user_id AS author_user_id,
+                        author.username AS author_username,
+                        reporter.user_id AS reporter_user_id,
+                        reporter.username AS reporter_username,
+                        resolver.username AS resolved_by_username
+                    FROM anitrack.review_report rr
+                    JOIN anitrack.anime_review r ON r.review_id = rr.review_id
+                    JOIN anitrack.anime a ON a.anime_id = r.anime_id
+                    JOIN anitrack.app_user author ON author.user_id = r.user_id
+                    JOIN anitrack.app_user reporter ON reporter.user_id = rr.reporter_user_id
+                    LEFT JOIN anitrack.app_user resolver ON resolver.user_id = rr.resolved_by
+                    {$whereSql}
+                    ORDER BY rr.created_at DESC, rr.report_id DESC
+                    LIMIT 100
+                SQL,
+                $params
+            )->getResultArray();
+
+            foreach ($reviewReports as &$row) {
+                $row['report_id']        = (int) $row['report_id'];
+                $row['review_id']        = (int) $row['review_id'];
+                $row['anime_id']         = (int) $row['anime_id'];
+                $row['review_rating']    = (int) $row['review_rating'];
+                $row['review_is_hidden'] = ($row['review_is_hidden'] === true || $row['review_is_hidden'] === 't');
+                $row['author_user_id']   = (int) $row['author_user_id'];
+                $row['reporter_user_id'] = (int) $row['reporter_user_id'];
+            }
+            unset($row);
+        }
+
+        if ($type === 'all' || $type === 'profile') {
+            $whereSql = $status !== 'ALL' ? 'WHERE pr.status = ?' : '';
+            $params   = $status !== 'ALL' ? [$status] : [];
+
+            $profileReports = $db->query(
+                <<<SQL
+                    SELECT
+                        pr.report_id,
+                        pr.reported_user_id,
+                        pr.reason,
+                        pr.detail,
+                        pr.status,
+                        pr.admin_note,
+                        pr.resolved_at,
+                        pr.created_at,
+                        target.username AS target_username,
+                        target.role AS target_role,
+                        target.avatar_url AS target_avatar_url,
+                        target.bio AS target_bio,
+                        target.is_active AS target_is_active,
+                        reporter.user_id AS reporter_user_id,
+                        reporter.username AS reporter_username,
+                        resolver.username AS resolved_by_username
+                    FROM anitrack.user_profile_report pr
+                    JOIN anitrack.app_user target ON target.user_id = pr.reported_user_id
+                    JOIN anitrack.app_user reporter ON reporter.user_id = pr.reporter_user_id
+                    LEFT JOIN anitrack.app_user resolver ON resolver.user_id = pr.resolved_by
+                    {$whereSql}
+                    ORDER BY pr.created_at DESC, pr.report_id DESC
+                    LIMIT 100
+                SQL,
+                $params
+            )->getResultArray();
+
+            foreach ($profileReports as &$row) {
+                $row['report_id']        = (int) $row['report_id'];
+                $row['reported_user_id'] = (int) $row['reported_user_id'];
+                $row['reporter_user_id'] = (int) $row['reporter_user_id'];
+                $row['target_is_active'] = ($row['target_is_active'] === true || $row['target_is_active'] === 't');
+            }
+            unset($row);
+        }
+
+        $db->transCommit();
+
+        return $this->respondSuccess([
+            'counts' => [
+                'open_review_reports'  => $openReviewCnt,
+                'open_profile_reports' => $openProfileCnt,
+                'total_open_reports'   => $openReviewCnt + $openProfileCnt,
+            ],
+            'review_reports'  => $reviewReports,
+            'profile_reports' => $profileReports,
+        ], 'Daftar laporan moderasi pengguna.');
+    }
+
+    /**
+     * PATCH /api/v1/admin/reports/review/{id}
+     * Menindaklanjuti laporan ulasan: HIDE_REVIEW (sembunyikan + hitung ulang skor & XP) atau DISMISS.
+     */
+    public function resolveReviewReport($id = null)
+    {
+        if (! ctype_digit((string) $id)) {
+            return $this->respondError('Laporan tidak ditemukan.', 404);
+        }
+
+        $input = $this->getJsonInput();
+        if ($input === null) {
+            return $this->respondError('Body request harus berupa JSON dan tidak boleh kosong.', 400);
+        }
+
+        $action    = strtoupper(trim((string) ($input['action'] ?? '')));
+        $adminNote = isset($input['admin_note']) ? trim((string) $input['admin_note']) : '';
+        $adminNote = $adminNote !== '' ? $adminNote : null;
+
+        if (! in_array($action, ['HIDE_REVIEW', 'DISMISS'], true)) {
+            return $this->respondValidationError(['action' => 'Aksi harus berupa HIDE_REVIEW atau DISMISS.']);
+        }
+        if ($adminNote !== null && mb_strlen($adminNote) > 300) {
+            return $this->respondValidationError(['admin_note' => 'Catatan admin maksimal 300 karakter.']);
+        }
+
+        $reportId = (int) $id;
+        $authUser = $this->getAuthUser();
+        $db       = Database::connect('default');
+
+        try {
+            $db->transBegin();
+            RlsContextService::applyTransactionContext($db, $authUser);
+
+            $report = $db->query(
+                'SELECT report_id, review_id, status FROM anitrack.review_report WHERE report_id = ? FOR UPDATE',
+                [$reportId]
+            )->getRowArray();
+
+            if ($report === null) {
+                $db->transRollback();
+
+                return $this->respondError('Laporan ulasan tidak ditemukan.', 404);
+            }
+
+            $reviewId = (int) $report['review_id'];
+
+            if ($action === 'HIDE_REVIEW') {
+                $review = $db->query(
+                    'SELECT review_id, anime_id, user_id FROM anitrack.anime_review WHERE review_id = ? FOR UPDATE',
+                    [$reviewId]
+                )->getRowArray();
+
+                if ($review !== null) {
+                    $animeId  = (int) $review['anime_id'];
+                    $authorId = (int) $review['user_id'];
+
+                    $db->query('SELECT anime_id FROM anitrack.anime WHERE anime_id = ? FOR UPDATE', [$animeId]);
+                    $db->query(
+                        'UPDATE anitrack.anime_review SET is_hidden = true, version = version + 1, updated_at = now() WHERE review_id = ?',
+                        [$reviewId]
+                    );
+                    $db->query('SELECT * FROM anitrack.fn_recalc_anime_community_score(?)', [$animeId]);
+                    $db->query('SELECT * FROM anitrack.fn_recalc_user_xp(?)', [$authorId]);
+                }
+
+                // Tandai seluruh laporan OPEN untuk ulasan yang sama sebagai RESOLVED
+                $db->query(
+                    <<<'SQL'
+                        UPDATE anitrack.review_report
+                        SET status = 'RESOLVED', admin_note = ?, resolved_by = ?, resolved_at = now()
+                        WHERE review_id = ? AND (status = 'OPEN' OR report_id = ?)
+                    SQL,
+                    [$adminNote, $authUser['user_id'], $reviewId, $reportId]
+                );
+                $newStatus = 'RESOLVED';
+                $msg       = 'Ulasan disembunyikan, skor & XP diperbarui, dan laporan ditandai selesai.';
+            } else {
+                $db->query(
+                    <<<'SQL'
+                        UPDATE anitrack.review_report
+                        SET status = 'DISMISSED', admin_note = ?, resolved_by = ?, resolved_at = now()
+                        WHERE report_id = ?
+                    SQL,
+                    [$adminNote, $authUser['user_id'], $reportId]
+                );
+                $newStatus = 'DISMISSED';
+                $msg       = 'Laporan ulasan ditolak tanpa menyembunyikan ulasan.';
+            }
+
+            $db->transCommit();
+        } catch (Throwable $e) {
+            $db->transRollback();
+            log_message('error', '[Admin::resolveReviewReport] ' . $e->getMessage());
+
+            return $this->respondError('Gagal memproses tindakan laporan ulasan.', 500);
+        }
+
+        return $this->respondSuccess([
+            'report_id' => $reportId,
+            'review_id' => $reviewId,
+            'action'    => $action,
+            'status'    => $newStatus,
+        ], $msg);
+    }
+
+    /**
+     * PATCH /api/v1/admin/reports/profile/{id}
+     * Menindaklanjuti laporan profil: RESET_AVATAR, CLEAR_BIO, DEACTIVATE_USER, atau DISMISS.
+     */
+    public function resolveProfileReport($id = null)
+    {
+        if (! ctype_digit((string) $id)) {
+            return $this->respondError('Laporan profil tidak ditemukan.', 404);
+        }
+
+        $input = $this->getJsonInput();
+        if ($input === null) {
+            return $this->respondError('Body request harus berupa JSON dan tidak boleh kosong.', 400);
+        }
+
+        $action    = strtoupper(trim((string) ($input['action'] ?? '')));
+        $adminNote = isset($input['admin_note']) ? trim((string) $input['admin_note']) : '';
+        $adminNote = $adminNote !== '' ? $adminNote : null;
+
+        if (! in_array($action, ['RESET_AVATAR', 'CLEAR_BIO', 'DEACTIVATE_USER', 'DISMISS'], true)) {
+            return $this->respondValidationError([
+                'action' => 'Aksi harus berupa RESET_AVATAR, CLEAR_BIO, DEACTIVATE_USER, atau DISMISS.',
+            ]);
+        }
+        if ($adminNote !== null && mb_strlen($adminNote) > 300) {
+            return $this->respondValidationError(['admin_note' => 'Catatan admin maksimal 300 karakter.']);
+        }
+
+        $reportId      = (int) $id;
+        $authUser      = $this->getAuthUser();
+        $db            = Database::connect('default');
+        $avatarToUnlink = null;
+
+        try {
+            $db->transBegin();
+            RlsContextService::applyTransactionContext($db, $authUser);
+
+            $report = $db->query(
+                'SELECT report_id, reported_user_id, status FROM anitrack.user_profile_report WHERE report_id = ? FOR UPDATE',
+                [$reportId]
+            )->getRowArray();
+
+            if ($report === null) {
+                $db->transRollback();
+
+                return $this->respondError('Laporan profil tidak ditemukan.', 404);
+            }
+
+            $targetUserId = (int) $report['reported_user_id'];
+            $targetUser   = $db->query(
+                'SELECT user_id, role, avatar_url FROM anitrack.app_user WHERE user_id = ? FOR UPDATE',
+                [$targetUserId]
+            )->getRowArray();
+
+            if ($action === 'RESET_AVATAR') {
+                if ($targetUser !== null) {
+                    $avatarToUnlink = $targetUser['avatar_url'] ?? null;
+                    $db->query(
+                        'UPDATE anitrack.app_user SET avatar_url = NULL, version = version + 1, updated_at = now() WHERE user_id = ?',
+                        [$targetUserId]
+                    );
+                }
+
+                $db->query(
+                    <<<'SQL'
+                        UPDATE anitrack.user_profile_report
+                        SET status = 'RESOLVED', admin_note = ?, resolved_by = ?, resolved_at = now()
+                        WHERE reported_user_id = ? AND (report_id = ? OR (status = 'OPEN' AND reason = 'INAPPROPRIATE_AVATAR'))
+                    SQL,
+                    [$adminNote, $authUser['user_id'], $targetUserId, $reportId]
+                );
+                $newStatus = 'RESOLVED';
+                $msg       = 'Foto profil pengguna dihapus dan laporan ditandai selesai.';
+            } elseif ($action === 'CLEAR_BIO') {
+                if ($targetUser !== null) {
+                    $db->query(
+                        'UPDATE anitrack.app_user SET bio = NULL, version = version + 1, updated_at = now() WHERE user_id = ?',
+                        [$targetUserId]
+                    );
+                }
+
+                $db->query(
+                    <<<'SQL'
+                        UPDATE anitrack.user_profile_report
+                        SET status = 'RESOLVED', admin_note = ?, resolved_by = ?, resolved_at = now()
+                        WHERE reported_user_id = ? AND (report_id = ? OR (status = 'OPEN' AND reason = 'TOXIC_BIO'))
+                    SQL,
+                    [$adminNote, $authUser['user_id'], $targetUserId, $reportId]
+                );
+                $newStatus = 'RESOLVED';
+                $msg       = 'Bio pengguna telah dikosongkan dan laporan ditandai selesai.';
+            } elseif ($action === 'DEACTIVATE_USER') {
+                if ($targetUserId === $authUser['user_id'] || ($targetUser !== null && (string) ($targetUser['role'] ?? 'user') === 'admin')) {
+                    $db->transRollback();
+
+                    return $this->respondError('Tidak dapat menonaktifkan akun administrator melalui aksi laporan.', 422);
+                }
+
+                $db->query(
+                    'UPDATE anitrack.app_user SET is_active = false, version = version + 1, updated_at = now() WHERE user_id = ?',
+                    [$targetUserId]
+                );
+                $db->query(
+                    <<<'SQL'
+                        UPDATE anitrack.user_profile_report
+                        SET status = 'RESOLVED', admin_note = ?, resolved_by = ?, resolved_at = now()
+                        WHERE reported_user_id = ? AND (status = 'OPEN' OR report_id = ?)
+                    SQL,
+                    [$adminNote, $authUser['user_id'], $targetUserId, $reportId]
+                );
+                $newStatus = 'RESOLVED';
+                $msg       = 'Akun pengguna dinonaktifkan dan seluruh laporan profil terkait diselesaikan.';
+            } else {
+                $db->query(
+                    <<<'SQL'
+                        UPDATE anitrack.user_profile_report
+                        SET status = 'DISMISSED', admin_note = ?, resolved_by = ?, resolved_at = now()
+                        WHERE report_id = ?
+                    SQL,
+                    [$adminNote, $authUser['user_id'], $reportId]
+                );
+                $newStatus = 'DISMISSED';
+                $msg       = 'Laporan profil ditolak tanpa mengubah akun pengguna.';
+            }
+
+            $db->transCommit();
+        } catch (Throwable $e) {
+            $db->transRollback();
+            log_message('error', '[Admin::resolveProfileReport] ' . $e->getMessage());
+
+            return $this->respondError('Gagal memproses tindakan laporan profil.', 500);
+        }
+
+        // Hapus file avatar lokal jika tadi di-reset
+        if (is_string($avatarToUnlink) && str_starts_with($avatarToUnlink, '/uploads/avatars/')) {
+            $baseName = basename($avatarToUnlink);
+            if (preg_match('/^[a-zA-Z0-9_.-]+$/', $baseName)) {
+                $fullPath = rtrim(FCPATH, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'avatars' . DIRECTORY_SEPARATOR . $baseName;
+                if (is_file($fullPath)) {
+                    @unlink($fullPath);
+                }
+            }
+        }
+
+        return $this->respondSuccess([
+            'report_id'        => $reportId,
+            'reported_user_id' => $targetUserId,
+            'action'           => $action,
+            'status'           => $newStatus,
+        ], $msg);
     }
 
     /**

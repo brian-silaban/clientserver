@@ -186,6 +186,13 @@ class Watchlist extends BaseApiController
             }
 
             $saved = $queryResult->getRowArray();
+
+            // Hitung ulang XP & level pengguna secara atomik (+5 XP per anime Completed)
+            $xpRow = $db->query(
+                'SELECT r_xp, r_level FROM anitrack.fn_recalc_user_xp(?)',
+                [$authUser['user_id']]
+            )->getRowArray();
+
             $db->transCommit();
         } catch (DatabaseException $e) {
             $db->transRollback();
@@ -206,6 +213,9 @@ class Watchlist extends BaseApiController
 
             return $this->respondError('Terjadi kesalahan saat memperbarui watchlist.', 500);
         }
+
+        $saved['user_xp']    = (int) ($xpRow['r_xp'] ?? 0);
+        $saved['user_level'] = (int) ($xpRow['r_level'] ?? 1);
 
         return $this->respondSuccess($saved, 'Daftar tontonan berhasil disimpan.');
     }
@@ -232,12 +242,24 @@ class Watchlist extends BaseApiController
             [$authUser['user_id'], $animeId]
         )->getRowArray();
 
+        $xpRow = null;
+        if ($deleted !== null) {
+            $xpRow = $db->query(
+                'SELECT r_xp, r_level FROM anitrack.fn_recalc_user_xp(?)',
+                [$authUser['user_id']]
+            )->getRowArray();
+        }
+
         $db->transCommit();
 
         if ($deleted === null) {
             return $this->respondError('Anime tersebut tidak ada di daftar tontonan Anda.', 404);
         }
 
-        return $this->respondSuccess(['anime_id' => $animeId], 'Anime berhasil dihapus dari daftar tontonan Anda.');
+        return $this->respondSuccess([
+            'anime_id'   => $animeId,
+            'user_xp'    => (int) ($xpRow['r_xp'] ?? 0),
+            'user_level' => (int) ($xpRow['r_level'] ?? 1),
+        ], 'Anime berhasil dihapus dari daftar tontonan Anda.');
     }
 }

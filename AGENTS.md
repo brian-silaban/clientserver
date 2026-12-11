@@ -1,4 +1,4 @@
-# AGENTS.md — AniCine v2.0: Anime Catalog & Cinema Ticket Booking Platform
+# AGENTS.md — AniCine v2.1: Anime Catalog, Community Reviews, Legal Watch & Medan Cinema Guide
 
 Dokumen ini adalah panduan utama (*Single Source of Truth*) untuk seluruh AI Coding Agent (**Antigravity**, **Claude Code**, dan **OpenAI CODEX**) yang bekerja di repositori ini.
 
@@ -13,15 +13,15 @@ Dokumen ini adalah panduan utama (*Single Source of Truth*) untuk seluruh AI Cod
 ---
 
 ## 1. Visi Produk, Role & Arsitektur Sistem
-- **Nama Projek**: **AniCine** (*Anime Catalog & Cinema Ticket Booking Platform*)
+- **Nama Projek**: **AniCine** (*Anime Catalog, Community Reviews, Legal Watch & Medan Cinema Guide*)
 - **Tujuan Aplikasi**:
   - Menyajikan **seluruh katalog anime** (`db_anitrack`) secara terbuka kepada pengunjung.
-  - Menampilkan **khusus anime yang sedang tayang (`NOW_SHOWING`) atau akan tayang (`UPCOMING`) di bioskop Medan** (film non-anime dari layanan bioskop partner otomatis disaring dari sisi client).
-  - Memungkinkan pengguna terdaftar memesan **tiket bioskop anime** (pilih jadwal → pilih kursi interaktif → checkout/bayar → e-ticket → batal) dan mengelola **My Anime List / Watchlist & Rating Pribadi**.
+  - Menampilkan **khusus anime yang sedang tayang (`NOW_SHOWING`) atau akan tayang (`UPCOMING`) di bioskop Medan** beserta lokasi bioskop, studio, dan jam tayang secara *read-only* (tanpa fitur reservasi/denah kursi; film non-anime dari layanan bioskop partner otomatis disaring).
+  - Memungkinkan pengguna terdaftar menulis **Rating & Ulasan Komunitas** (skala 1–10, ACID + `FOR UPDATE` + RLS), mengelola **My Anime List / Watchlist**, serta mengakses **tautan tonton legal** ke platform resmi (Crunchyroll, Netflix, Muse Indonesia, Bstation, iQIYI, dll.).
 - **3 Peran Pengguna (*RBAC*)**:
-  1. **Guest (Tanpa Login)**: Akses baca katalog anime, detail anime, daftar anime tayang bioskop, jadwal, dan pratinjau kursi. Diarahkan ke Login/Register saat mencoba memesan tiket atau menyimpan watchlist.
-  2. **User (`role: user`, JWT)**: Semua akses Guest + pemesanan tiket bioskop, riwayat e-ticket, pembatalan pesanan, dan manajemen watchlist/rating pribadi.
-  3. **Admin (`role: admin`, JWT)**: Dashboard admin, CRUD katalog anime, manajemen pemetaan anime ↔ bioskop (`anime_cinema_map`), manajemen jadwal (mode fallback), manajemen booking & user, **Audit Log Viewer**, serta **Backup & Verifikasi Database**.
+  1. **Guest (Tanpa Login)**: Akses baca katalog anime, detail anime, ulasan komunitas, tautan tonton legal, daftar anime tayang bioskop, lokasi bioskop, dan jadwal tayang Medan. Diarahkan ke Login/Register saat mencoba menulis ulasan atau menyimpan watchlist.
+  2. **User (`role: user`, JWT)**: Semua akses Guest + tulis/edit/hapus rating & ulasan pribadi serta manajemen watchlist/skor pribadi.
+  3. **Admin (`role: admin`, JWT)**: Dashboard admin, CRUD katalog anime, manajemen pemetaan anime ↔ bioskop (`anime_cinema_map`), **Moderasi Ulasan Komunitas**, **CRUD Tautan Tonton Legal**, manajemen user, **Audit Log Viewer**, serta **Backup & Verifikasi Database**.
 
 - **Tech Stack & Alokasi Port (Konsisten Lokal & VM Azure)**:
   - **Backend (`backend/`)**: PHP 8.2+ dengan **CodeIgniter 4 (CI4)** — Pure JSON REST API **`/api/v1/*`** pada **Port `8083`** (tidak bentrok dengan proyek kelompok di VM Azure pada port `8080` & `8082`).
@@ -37,12 +37,12 @@ Dokumen ini adalah panduan utama (*Single Source of Truth*) untuk seluruh AI Cod
 ## 2. Kepemilikan Database & Integrasi Partner (`db_anitrack` vs `db_bioskop`)
 1. **`db_anitrack` (Milik Sendiri / Brian — grup `default`, schema `anitrack`)**:
    - Database utama (*Single Source of Truth* milik AniCine).
-   - Menyimpan katalog anime (`anime`, `media_type`, `age_rating`, `genre`, `company`, dll.), akun pengguna & autentikasi (`app_user`), pemetaan dinamis anime tayang bioskop (`anime_cinema_map`), watchlist (`user_anime_list`, `user_anime_tag`), **catatan pemesanan tiket milik AniCine (`cinema_bookings`)**, dan `audit_log`.
-   - **Seluruh fitur PLMKB502** (user DB *least privilege* `api_anicine`, RLS pada `user_anime_list` & `cinema_bookings`, trigger `fn_audit()`, function PL/pgSQL `fn_hitung_umur()` & `fn_user_status_summary()`, *optimistic locking* `version`, serta backup `pg_dump -Fc` via `r_backup`) **wajib berjalan penuh & mandiri di `db_anitrack`**.
-2. **`db_bioskop` (Milik Partner / Satria — grup `bioskop`, schema `public`, SEMENTARA)**:
-   - Hanya dipakai sementara sebagai **mock / `LOCAL_FALLBACK`** selama REST API buatan Satria belum selesai.
-   - Pada integrasi akhir/produksi, `db_bioskop` lokal **tidak digunakan lagi** — seluruh data bioskop (film, jadwal, peta kursi, reservasi kursi, pembatalan kursi) dikonsumsi melalui HTTP ke **External REST API Partner** via `CinemaService` (`cinema.api.baseURL` di `backend/.env`).
-   - **Aturan Ketat**: Jangan memodifikasi skema inti `db_bioskop` secara invasif agar kompatibel 100% saat beralih ke `EXTERNAL_API`. Seluruh interaksi ke sisi bioskop wajib melewati adapter `App\Libraries\CinemaService` dengan blok `try/catch` yang rapi.
+   - Menyimpan katalog anime (`anime`, `media_type`, `age_rating`, `genre`, `company`, dll.), akun pengguna & autentikasi (`app_user`), pemetaan dinamis anime tayang bioskop (`anime_cinema_map`), watchlist (`user_anime_list`, `user_anime_tag`), **ulasan & rating komunitas (`anime_review`)**, **tautan tonton legal (`anime_streaming_link`)**, dan `audit_log`.
+   - **Seluruh fitur PLMKB502** (user DB *least privilege* `api_anicine`, RLS pada `user_anime_list`, `user_anime_tag`, & `anime_review`, trigger `fn_audit()`, function PL/pgSQL `fn_hitung_umur()`, `fn_user_status_summary()`, & `fn_recalc_anime_community_score()`, *optimistic locking* `version`, serta backup `pg_dump -Fc` via `r_backup`) **wajib berjalan penuh & mandiri di `db_anitrack`**.
+2. **`db_bioskop` (Milik Partner / Satria — grup `bioskop`, schema `public`, READ-ONLY FALLBACK)**:
+   - Hanya dipakai sebagai **read-only `LOCAL_FALLBACK`** saat REST API publik NontonYuk milik Satria belum online.
+   - Jika `cinema.api.baseURL` diisi ke URL REST API NontonYuk, `CinemaService` otomatis mengonsumsi endpoint publik (`GET /movies`, `GET /showtimes`, `GET /studios`) secara *read-only*.
+   - **Aturan Ketat**: Jangan memodifikasi skema inti `db_bioskop` dan jangan menulis ke database partner. Seluruh interaksi ke sisi bioskop wajib melewati adapter `App\Libraries\CinemaService` dengan blok `try/catch` yang rapi.
 
 ---
 
@@ -57,12 +57,12 @@ Dokumen ini adalah panduan utama (*Single Source of Truth*) untuk seluruh AI Cod
 3. **Audit Log & Objek Database**:
    - Trigger generik `anitrack.fn_audit()` (`SECURITY DEFINER`, `SET search_path = anitrack, public`) wajib mencatat perubahan `INSERT/UPDATE/DELETE` ke `anitrack.audit_log`. Hak `UPDATE, DELETE, TRUNCATE` pada `audit_log` wajib dicabut dari `PUBLIC`.
 4. **Transaksi ACID & Konkurensi**:
-   - Pemesanan kursi wajib menggunakan transaksi ACID + *row locking* (`SELECT ... FOR UPDATE`) + constraint `UNIQUE (showtime_id, seat_id)` (pada fallback) / respons konflik API partner → kembalikan **`409 Conflict`** jika kursi sudah diambil pengguna lain, dan rollback penuh bila salah satu langkah gagal.
-   - Pembaruan data katalog (`anime`) dan pemetaan (`anime_cinema_map`) oleh Admin wajib menerapkan *optimistic locking* (`version`).
+   - Pembuatan, pembaruan, moderasi, dan penghapusan ulasan (`anitrack.anime_review`) wajib menggunakan transaksi ACID + *row locking* (`SELECT ... FOR UPDATE` pada `anitrack.anime` via `fn_recalc_anime_community_score()`) + constraint `UNIQUE (user_id, anime_id)` → kembalikan **`409 Conflict`** jika user mengirim ulasan ganda atau bentrok versi, dan sinkronkan `user_anime_list.score` secara atomik.
+   - Pembaruan data katalog (`anime`), ulasan (`anime_review`), tautan legal (`anime_streaming_link`), dan pemetaan (`anime_cinema_map`) wajib menerapkan *optimistic locking* (`version`).
 5. **Validasi, Format Respons & Rate Limiting**:
    - Format JSON seragam: `{ "status": 200, "message": "...", "data": ..., "pager"?: ..., "errors"?: ... }`.
-   - Input tidak valid → **`422 Unprocessable Entity`** dengan pesan Bahasa Indonesia; jangan pernah membocorkan stack trace server.
-   - Aktifkan CI4 `Throttler` (*rate limiting*) pada endpoint sensitif (`auth/login`, `auth/register`, `bookings`, `backups`).
+   - Input tidak valid → **`422 Unprocessable Entity`** dengan pesan Bahasa Indonesia; tautan tonton legal wajib menggunakan `https://`; jangan pernah membocorkan stack trace server.
+   - Aktifkan CI4 `Throttler` (*rate limiting*) pada endpoint sensitif (`auth/login`, `auth/register`, `anime/{id}/reviews`, `backups`).
    - Seluruh query wajib menggunakan Query Builder / Query Binding (`?`) / `$db->prepare()` (anti SQL Injection).
 6. **Backup & Verifikasi Database (Admin Only)**:
    - Gunakan `App\Services\BackupService` + akun DB read-only `r_backup` (`pg_read_all_data`, `BYPASSRLS`, `PGPASSFILE`) menyimpan ke `writable/backups/` (di luar `public/`).

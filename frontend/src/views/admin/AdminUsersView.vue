@@ -1,9 +1,12 @@
 <script setup>
 import { ref, onMounted } from 'vue';
+import { RouterLink } from 'vue-router';
 import { http } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import { formatDateId } from '@/utils/formatters';
+import UserAvatar from '@/components/UserAvatar.vue';
+import RankBadge from '@/components/RankBadge.vue';
 
 const auth = useAuthStore();
 const toast = useToastStore();
@@ -57,32 +60,57 @@ onMounted(loadUsers);
   <div class="space-y-6">
     <div>
       <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
-        Manajemen RBAC · Function fn_hitung_umur()
+        Manajemen Akun · AniCine
       </p>
       <h1 class="mt-1 font-display text-2xl font-bold text-ink-heading">Kelola Akun Pengguna</h1>
     </div>
 
-    <div class="overflow-hidden rounded-2xl border border-stone-200/90 bg-white">
+    <div class="overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated">
       <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-stone-200 text-left text-sm">
+        <table class="min-w-full divide-y divide-white/10 text-left text-sm">
           <thead class="bg-subtle/60 text-xs font-semibold uppercase text-ink-muted">
             <tr>
-              <th class="px-4 py-3">User</th>
-              <th class="px-4 py-3">Role</th>
-              <th class="px-4 py-3">Umur (PL/pgSQL)</th>
+              <th class="px-4 py-3">Pengguna</th>
+              <th class="px-4 py-3">Gelar &amp; XP</th>
+              <th class="px-4 py-3">Peran</th>
+              <th class="px-4 py-3">Usia</th>
               <th class="px-4 py-3">Domisili</th>
               <th class="px-4 py-3">Status</th>
               <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-stone-100">
+          <tbody class="divide-y divide-white/10">
             <tr v-if="loading">
-              <td colspan="6" class="px-4 py-8 text-center text-ink-muted">Memuat pengguna...</td>
+              <td colspan="7" class="px-4 py-8 text-center text-ink-muted">Memuat pengguna...</td>
             </tr>
             <tr v-for="row in users" v-else :key="row.user_id">
               <td class="px-4 py-3">
-                <p class="font-semibold text-ink-heading">{{ row.username }}</p>
-                <p class="text-xs text-ink-muted">{{ row.email }} · #{{ row.user_id }}</p>
+                <div class="flex items-center gap-3">
+                  <UserAvatar
+                    :username="row.username"
+                    :avatar-url="row.avatar_url || ''"
+                    :level="row.level || 1"
+                    :rank-key="row.rank_key || ''"
+                    :is-admin="row.role === 'admin'"
+                    size="sm"
+                  />
+                  <div>
+                    <RouterLink :to="`/u/${row.username}`" class="font-semibold text-ink-heading hover:text-crimson">
+                      {{ row.username }}
+                    </RouterLink>
+                    <p class="text-xs text-ink-muted">{{ row.email }} · #{{ row.user_id }}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3">
+                <RankBadge
+                  :level="row.level || 1"
+                  :rank-key="row.rank_key || ''"
+                  :rank-title="row.rank_title || ''"
+                  :is-admin="row.role === 'admin'"
+                  size="xs"
+                />
+                <p class="mt-1 font-mono text-[11px] text-ink-muted tabular-nums">{{ row.xp ?? 0 }} XP</p>
               </td>
               <td class="px-4 py-3">
                 <span
@@ -102,7 +130,7 @@ onMounted(loadUsers);
               <td class="px-4 py-3">
                 <span
                   class="rounded px-2 py-0.5 text-xs font-semibold"
-                  :class="row.is_active ? 'bg-emeraldok-soft text-emeraldok' : 'bg-stone-200 text-ink-muted'"
+                  :class="row.is_active ? 'bg-emeraldok-soft text-emeraldok' : 'bg-white/10 text-ink-muted'"
                 >
                   {{ row.is_active ? 'Aktif' : 'Nonaktif' }}
                 </span>
