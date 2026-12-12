@@ -5,8 +5,8 @@ import {
   Home,
   Compass,
   Clapperboard,
+  Music,
   Bookmark,
-  Info,
   ChevronDown,
   Search,
   User,
@@ -20,14 +20,21 @@ import {
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
+import { useConfirmStore } from '@/stores/confirm';
 import UserAvatar from '@/components/UserAvatar.vue';
 import RankBadge from '@/components/RankBadge.vue';
 import NavbarChibiChase from '@/components/NavbarChibiChase.vue';
+import SantaHat from '@/components/seasonal/SantaHat.vue';
+import SeasonalSnowfall from '@/components/seasonal/SeasonalSnowfall.vue';
+import NavbarFestiveLights from '@/components/seasonal/NavbarFestiveLights.vue';
+import { isChristmasSeason } from '@/utils/seasonal';
 
 const auth = useAuthStore();
 const toast = useToastStore();
+const confirmDialog = useConfirmStore();
 const route = useRoute();
 const router = useRouter();
+const isFestive = isChristmasSeason();
 
 const isScrolled = ref(false);
 const mobileMenuOpen = ref(false);
@@ -40,8 +47,7 @@ const navHeaderRef = ref(null);
 const isHomeActive = computed(() => route.name === 'home');
 const isCatalogActive = computed(() => route.name === 'anime-catalog' || route.name === 'anime-detail');
 const isCinemaActive = computed(() => route.name === 'cinema-schedule');
-const isWatchlistActive = computed(() => route.name === 'my-watchlist');
-const isAboutActive = computed(() => route.name === 'about');
+const isSoundtrackActive = computed(() => route.name === 'soundtrack-catalog');
 
 function handleScroll() {
   isScrolled.value = window.scrollY >= 24;
@@ -79,10 +85,21 @@ function submitQuickSearch() {
   router.push({ name: 'anime-catalog', query: q ? { q } : {} });
 }
 
-function handleLogout() {
-  auth.logout();
+async function handleLogout() {
   closeDropdowns();
   mobileMenuOpen.value = false;
+
+  const confirmed = await confirmDialog.ask({
+    title: 'Keluar dari Akun?',
+    message: 'Apakah Anda yakin ingin keluar dari akun AniCine sekarang?',
+    confirmText: 'Ya, Keluar',
+    cancelText: 'Batal',
+    variant: 'danger',
+  });
+
+  if (!confirmed) return;
+
+  auth.logout();
   toast.info('Anda telah keluar dari akun AniCine.');
   router.push({ name: 'home' });
 }
@@ -103,22 +120,25 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex min-h-screen flex-col bg-charcoal text-ink-body">
-    <!-- Navigasi Mengambang Gaya Modern (Penuh di Atas -> Kapsul Mengambang Saat Di-scroll) -->
+    <SeasonalSnowfall v-if="isFestive" />
+
+    <!-- Navigasi Mengambang Ringan (Tanpa backdrop-blur-xl berat agar scroll 60fps halus) -->
     <header
       ref="navHeaderRef"
-      class="sticky top-0 z-40 transition-all duration-300"
-      :class="isScrolled ? 'px-3 pt-3 sm:px-6' : 'px-0 pt-0'"
+      class="sticky top-0 z-40 transition-[padding] duration-200"
+      :class="isScrolled ? 'px-3 pt-2.5 sm:px-6' : 'px-0 pt-0'"
     >
       <div
-        class="mx-auto transition-all duration-300"
+        class="relative mx-auto transition-[max-width,border-radius,box-shadow,background-color] duration-200"
         :class="
           isScrolled
-            ? 'max-w-6xl rounded-full border border-white/15 bg-charcoal/90 px-4 shadow-2xl shadow-black/40 backdrop-blur-xl sm:px-6'
-            : 'max-w-full border-b border-white/10 bg-charcoal/95 px-4 backdrop-blur-md sm:px-6 lg:px-8'
+            ? 'max-w-6xl rounded-full border border-white/15 bg-charcoal/95 px-4 shadow-xl shadow-black/40 backdrop-blur-sm sm:px-6'
+            : 'max-w-full border-b border-white/10 bg-charcoal/95 px-4 sm:px-6 lg:px-8'
         "
       >
+        <NavbarFestiveLights v-if="isFestive && !isScrolled" />
         <div
-          class="mx-auto flex items-center justify-between gap-4 transition-all duration-300"
+          class="mx-auto flex items-center justify-between gap-4 transition-[height] duration-200"
           :class="isScrolled ? 'h-14' : 'h-16 max-w-7xl'"
         >
           <!-- Kiri: Brand + Menu Utama Langsung (Tanpa Dropdown Lainnya) -->
@@ -129,7 +149,12 @@ onBeforeUnmount(() => {
               @click="closeDropdowns"
             >
               <span class="font-display text-2xl font-bold tracking-tight leading-none">
-                <span class="text-crimson">Ani</span><span class="text-white">Cine</span>
+                <span class="relative inline-block text-crimson"
+                  >A<SantaHat
+                    v-if="isFestive"
+                    class="pointer-events-none absolute -left-1.5 -top-3 h-4 w-5 -rotate-[18deg]"
+                  />ni</span
+                ><span class="text-white">Cine</span>
               </span>
             </RouterLink>
 
@@ -160,7 +185,7 @@ onBeforeUnmount(() => {
                 @click="closeDropdowns"
               >
                 <Compass class="h-4 w-4" :stroke-width="1.75" />
-                Katalog
+                Anime
               </RouterLink>
 
               <RouterLink
@@ -178,38 +203,23 @@ onBeforeUnmount(() => {
               </RouterLink>
 
               <RouterLink
-                v-if="auth.isAuthenticated"
-                to="/watchlist"
+                to="/soundtrack"
                 class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors"
                 :class="
-                  isWatchlistActive
+                  isSoundtrackActive
                     ? 'bg-crimson/20 text-rose-400 font-semibold'
                     : 'text-stone-200 hover:bg-white/10 hover:text-white'
                 "
                 @click="closeDropdowns"
               >
-                <Bookmark class="h-4 w-4" :stroke-width="1.75" />
-                Watchlist
-              </RouterLink>
-
-              <RouterLink
-                to="/about"
-                class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors"
-                :class="
-                  isAboutActive
-                    ? 'bg-crimson/20 text-rose-400 font-semibold'
-                    : 'text-stone-200 hover:bg-white/10 hover:text-white'
-                "
-                @click="closeDropdowns"
-              >
-                <Info class="h-4 w-4" :stroke-width="1.75" />
-                Tentang
+                <Music class="h-4 w-4" :stroke-width="1.75" />
+                Soundtrack
               </RouterLink>
             </nav>
           </div>
 
           <!-- Tengah: Animasi Karakter Chibi Lari Kejar-kejaran di Ruang Kosong Navbar -->
-          <NavbarChibiChase :is-scrolled="isScrolled" />
+          <NavbarChibiChase :is-scrolled="isScrolled" :festive="isFestive" />
 
           <!-- Kanan: Ikon Pencarian + Kapsul Dropdown Akun -->
           <div class="hidden items-center gap-2.5 md:flex">
@@ -373,7 +383,7 @@ onBeforeUnmount(() => {
             @click="mobileMenuOpen = false"
           >
             <Compass class="h-4 w-4 text-stone-400" :stroke-width="1.75" />
-            Katalog Anime
+            Daftar Anime
           </RouterLink>
           <RouterLink
             to="/bioskop"
@@ -384,21 +394,12 @@ onBeforeUnmount(() => {
             Bioskop Medan
           </RouterLink>
           <RouterLink
-            v-if="auth.isAuthenticated"
-            to="/watchlist"
+            to="/soundtrack"
             class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-white/10"
             @click="mobileMenuOpen = false"
           >
-            <Bookmark class="h-4 w-4 text-amber-400" :stroke-width="1.75" />
-            Watchlist
-          </RouterLink>
-          <RouterLink
-            to="/about"
-            class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-white/10"
-            @click="mobileMenuOpen = false"
-          >
-            <Info class="h-4 w-4 text-stone-400" :stroke-width="1.75" />
-            Tentang
+            <Music class="h-4 w-4 text-stone-400" :stroke-width="1.75" />
+            Soundtrack Anime
           </RouterLink>
 
           <div class="mt-2 border-t border-white/10 pt-2">
@@ -410,6 +411,14 @@ onBeforeUnmount(() => {
               >
                 <Settings class="h-4 w-4 text-sky-400" :stroke-width="1.75" />
                 Profil &amp; Pengaturan
+              </RouterLink>
+              <RouterLink
+                to="/watchlist"
+                class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-stone-200 hover:bg-white/10"
+                @click="mobileMenuOpen = false"
+              >
+                <Bookmark class="h-4 w-4 text-amber-400" :stroke-width="1.75" />
+                Watchlist Saya
               </RouterLink>
               <RouterLink
                 v-if="auth.isAdmin"
@@ -499,11 +508,12 @@ onBeforeUnmount(() => {
           <span class="font-display text-sm font-bold text-white">
             <span class="text-crimson">Ani</span>Cine
           </span>
-          <span class="ml-2">Katalog Anime, Ulasan Komunitas &amp; Panduan Bioskop Medan.</span>
+          <span class="ml-2">Daftar Anime, Ulasan Komunitas &amp; Panduan Bioskop Medan.</span>
         </div>
         <div class="flex flex-wrap items-center gap-4">
-          <RouterLink to="/anime" class="hover:text-rose-400">Katalog Lengkap</RouterLink>
+          <RouterLink to="/anime" class="hover:text-rose-400">Daftar Anime</RouterLink>
           <RouterLink to="/bioskop" class="hover:text-rose-400">Tayang di Medan</RouterLink>
+          <RouterLink to="/soundtrack" class="hover:text-rose-400">Soundtrack Anime</RouterLink>
           <RouterLink to="/about" class="hover:text-rose-400">Tentang</RouterLink>
           <span class="text-[11px] text-stone-500">&copy; 2026 AniCine &middot; Medan</span>
         </div>

@@ -9,21 +9,26 @@ import {
 const highlights = [
   {
     no: '01',
-    title: 'Katalog Anime Lengkap',
-    desc: 'Telusuri ribuan judul anime berdasarkan genre, tipe penayangan, tahun rilis, dan peringkat tanpa perlu membuat akun terlebih dahulu.',
+    title: 'Daftar Anime Lengkap & Indeks A–Z',
+    desc: 'Telusuri ribuan judul anime berdasarkan abjad A–Z, genre, tipe penayangan, tahun rilis, dan peringkat lengkap dengan sinopsis Bahasa Indonesia, karakter, dan trailer resmi.',
   },
   {
     no: '02',
-    title: 'Rating & Ulasan Komunitas',
-    desc: 'Bagikan penilaian skala 1–10 serta ulasan pribadi Anda, lengkap dengan penanda spoiler agar pengalaman membaca tetap nyaman.',
+    title: 'Soundtrack & Lagu Tema Anime (OST)',
+    desc: 'Temukan daftar lagu pembuka (Opening), penutup (Ending), insert song, hingga BGM anime lengkap dengan kredit artis, komposer, dan kemunculan adegannya.',
   },
   {
     no: '03',
+    title: 'Ulasan Komunitas, Watchlist & Sistem Gelar',
+    desc: 'Catat progres tontonan pribadi, tulis ulasan skala 1–10 lengkap dengan penanda spoiler, dan kumpulkan XP dari aktivitas Anda untuk naik gelar.',
+  },
+  {
+    no: '04',
     title: 'Panduan Tonton Legal',
     desc: 'Temukan tautan langsung menuju platform streaming anime resmi seperti Crunchyroll, Netflix, Muse Indonesia, Bstation, dan iQIYI.',
   },
   {
-    no: '04',
+    no: '05',
     title: 'Jadwal Bioskop Medan',
     desc: 'Pantau khusus film anime yang sedang atau akan tayang di bioskop Kota Medan lengkap dengan lokasi, studio, dan jam tayangnya.',
   },
@@ -35,7 +40,7 @@ const developer = {
   role: 'Pengembang AniCine',
   institution: 'D-4 Teknologi Rekayasa Perangkat Lunak · Politeknik Negeri Medan',
   location: 'Medan, Sumatera Utara',
-  bio: 'Mahasiswa rekayasa perangkat lunak yang berfokus pada pengembangan aplikasi web yang rapi, cepat, dan mudah digunakan. AniCine dibangun sebagai wadah katalog anime yang terintegrasi dengan informasi penayangan layar lebar di Kota Medan.',
+  bio: 'Mahasiswa rekayasa perangkat lunak yang berfokus pada pengembangan aplikasi web yang rapi, cepat, dan mudah digunakan. AniCine dibangun sebagai wadah informasi anime yang terintegrasi dengan jadwal penayangan layar lebar di Kota Medan.',
   email: 'christoffelsilaban2386@gmail.com',
   githubUrl: 'https://github.com/brian-silaban',
   githubHandle: 'github.com/brian-silaban',
@@ -50,10 +55,10 @@ const developer = {
         Tentang AniCine
       </p>
       <h1 class="mt-2 font-display text-3xl font-bold leading-tight text-ink-heading sm:text-4xl">
-        Katalog Anime, Ulasan Komunitas, dan Panduan Layar Lebar Medan.
+        Daftar Anime, Soundtrack, Ulasan Komunitas, dan Panduan Layar Lebar Medan.
       </h1>
       <p class="mt-4 max-w-2xl text-sm leading-relaxed text-ink-body sm:text-base">
-        <strong>AniCine</strong> hadir untuk memudahkan penikmat anime menemukan informasi judul favorit, mencatat progres tontonan pribadi, membaca ulasan dari sesama penonton, serta mengetahui tempat menonton secara legal – baik di platform streaming resmi maupun di bioskop Kota Medan.
+        <strong>AniCine</strong> hadir untuk memudahkan penikmat anime menemukan informasi judul favorit, menelusuri daftar soundtrack (OST), mencatat progres tontonan pribadi, membaca ulasan dari sesama penonton, serta mengetahui tempat menonton secara legal – baik di platform streaming resmi maupun di bioskop Kota Medan.
       </p>
     </header>
 

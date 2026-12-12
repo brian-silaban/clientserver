@@ -1,44 +1,91 @@
 <script setup>
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+import SantaHat from '@/components/seasonal/SantaHat.vue';
+
 defineProps({
   /** Menyesuaikan tinggi karakter saat navbar berubah menjadi kapsul mengambang */
   isScrolled: {
     type: Boolean,
     default: false,
   },
+  /** Menampilkan topi Santa pada kedua karakter chibi saat musim Natal */
+  festive: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const isTabHidden = ref(false);
+
+function handleVisibilityChange() {
+  isTabHidden.value = document.hidden;
+}
+
+onMounted(() => {
+  handleVisibilityChange();
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
 });
 </script>
 
 <template>
   <div
     class="chibi-track pointer-events-none relative mx-3 hidden h-full flex-1 select-none items-end overflow-hidden lg:flex"
+    :class="{ 'is-paused': isTabHidden }"
     aria-hidden="true"
   >
-    <!-- Pasangan Karakter Chibi yang Berlari Kejar-kejaran -->
+    <!-- Pasangan Karakter Chibi yang Berlari Kejar-kejaran (GPU transform-only, ringan) -->
     <div class="chibi-parade absolute bottom-1 left-0 flex items-end gap-5">
       <!-- Pengejar: Chibi Titan Mungil -->
       <div class="relative flex items-end">
-        <!-- Kepulan Debu Kaki Kecil -->
         <span class="dust-puff dust-puff-1" />
         <span class="dust-puff dust-puff-2" />
-        <img
-          src="/images/chibi-titan.png"
-          alt=""
-          draggable="false"
-          class="titan-bob w-auto object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)] transition-all duration-300"
-          :class="isScrolled ? 'h-9' : 'h-11'"
-        />
+        <span class="titan-bob relative inline-block">
+          <SantaHat
+            v-if="festive"
+            class="absolute -top-2 left-1/2 z-10 h-3.5 w-4 -translate-x-1/2 -rotate-12"
+          />
+          <picture>
+            <source srcset="/images/chibi-titan.webp" type="image/webp" />
+            <img
+              src="/images/chibi-titan.png"
+              alt=""
+              width="137"
+              height="200"
+              decoding="async"
+              draggable="false"
+              class="w-auto object-contain transition-[height] duration-200"
+              :class="isScrolled ? 'h-9' : 'h-11'"
+            />
+          </picture>
+        </span>
       </div>
 
-      <!-- Pelari: Chibi Penggemar Anime Membawa Popcorn -->
+      <!-- Pelari: Chibi Maskot AniCine Membawa Popcorn -->
       <div class="relative flex items-end">
         <span class="dust-puff dust-puff-3" />
-        <img
-          src="/images/chibi-runner.png"
-          alt=""
-          draggable="false"
-          class="runner-bob w-auto object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)] transition-all duration-300"
-          :class="isScrolled ? 'h-9' : 'h-11'"
-        />
+        <span class="runner-bob relative inline-block">
+          <SantaHat
+            v-if="festive"
+            class="absolute -top-2 left-[60%] z-10 h-3.5 w-4 -translate-x-1/2 -rotate-12"
+          />
+          <picture>
+            <source srcset="/images/chibi-runner.webp" type="image/webp" />
+            <img
+              src="/images/chibi-runner.png"
+              alt=""
+              width="145"
+              height="200"
+              decoding="async"
+              draggable="false"
+              class="w-auto object-contain transition-[height] duration-200"
+              :class="isScrolled ? 'h-9' : 'h-11'"
+            />
+          </picture>
+        </span>
       </div>
     </div>
   </div>
@@ -47,6 +94,7 @@ defineProps({
 <style scoped>
 .chibi-track {
   container-type: inline-size;
+  contain: layout style paint;
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0%,
@@ -64,7 +112,6 @@ defineProps({
 }
 
 .chibi-parade {
-  will-change: transform;
   animation: chibi-chase-across 11s linear infinite;
 }
 
@@ -108,43 +155,51 @@ defineProps({
   animation: dust-fade 0.42s ease-out 0.1s infinite;
 }
 
+/* Hentikan animasi otomatis saat tab browser sedang tidak aktif */
+.is-paused .chibi-parade,
+.is-paused .runner-bob,
+.is-paused .titan-bob,
+.is-paused .dust-puff {
+  animation-play-state: paused;
+}
+
 @keyframes chibi-chase-across {
   0% {
-    transform: translateX(-140px);
+    transform: translate3d(-140px, 0, 0);
   }
   100% {
-    transform: translateX(calc(100cqw + 40px));
+    transform: translate3d(calc(100cqw + 40px), 0, 0);
   }
 }
 
 @keyframes runner-stride {
   0%,
   100% {
-    transform: translateY(0) rotate(2deg);
+    transform: translate3d(0, 0, 0) rotate(2deg);
   }
   50% {
-    transform: translateY(-4px) rotate(6deg);
+    transform: translate3d(0, -4px, 0) rotate(6deg);
   }
 }
 
 @keyframes titan-stomp {
   0%,
   100% {
-    transform: translateY(0) rotate(1deg) scaleY(0.97);
+    transform: translate3d(0, 0, 0) rotate(1deg) scaleY(0.97);
   }
   50% {
-    transform: translateY(-3px) rotate(5deg) scaleY(1.03);
+    transform: translate3d(0, -3px, 0) rotate(5deg) scaleY(1.03);
   }
 }
 
 @keyframes dust-fade {
   0% {
     opacity: 0.75;
-    transform: translate(0, 0) scale(0.7);
+    transform: translate3d(0, 0, 0) scale(0.7);
   }
   100% {
     opacity: 0;
-    transform: translate(-10px, -6px) scale(1.4);
+    transform: translate3d(-10px, -6px, 0) scale(1.4);
   }
 }
 

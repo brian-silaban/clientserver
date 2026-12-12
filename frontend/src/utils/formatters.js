@@ -11,7 +11,7 @@ export const POSTER_FALLBACK_SVG =
       <rect width="300" height="450" fill="#1C1917"/>
       <rect x="20" y="20" width="260" height="410" rx="10" fill="none" stroke="#44403C" stroke-width="1.5" stroke-dasharray="6 6"/>
       <text x="150" y="214" text-anchor="middle" fill="#D6D3D1" font-family="Georgia, serif" font-size="20" font-weight="bold">AniCine</text>
-      <text x="150" y="240" text-anchor="middle" fill="#78716C" font-family="sans-serif" font-size="12">Poster Arsip Katalog</text>
+      <text x="150" y="240" text-anchor="middle" fill="#78716C" font-family="sans-serif" font-size="12">Poster Anime</text>
     </svg>
   `);
 
@@ -22,6 +22,43 @@ export function formatRupiah(amount) {
 export function formatTimeWib(timeStr) {
   if (!timeStr) return '-';
   return String(timeStr).slice(0, 5) + ' WIB';
+}
+
+/**
+ * Memformat durasi milidetik soundtrack (contoh: 94283 -> "1:34").
+ */
+export function formatDurationMs(durationMs) {
+  const ms = Number(durationMs || 0);
+  if (!Number.isFinite(ms) || ms <= 0) return '–';
+  const totalSeconds = Math.round(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+/**
+ * Mengembalikan label dan gaya badge kategori pemakaian soundtrack anime.
+ */
+export function getSoundtrackUsageBadge(usageType) {
+  switch (String(usageType || '').toUpperCase()) {
+    case 'OPENING':
+      return { label: 'Opening', short: 'OP', className: 'bg-crimson-soft text-rose-300 border-crimson/40' };
+    case 'ENDING':
+      return { label: 'Ending', short: 'ED', className: 'bg-ambercine-soft text-amber-300 border-amber-500/35' };
+    case 'THEME_SONG':
+      return { label: 'Theme Song', short: 'Theme', className: 'bg-emeraldok-soft text-emerald-300 border-emerald-500/35' };
+    case 'INSERT_SONG':
+      return { label: 'Insert Song', short: 'Insert', className: 'bg-sky-500/15 text-sky-300 border-sky-400/35' };
+    case 'BGM':
+      return { label: 'BGM', short: 'BGM', className: 'bg-subtle text-stone-200 border-white/15' };
+    case 'OST_ALBUM':
+      return { label: 'Album OST', short: 'Album', className: 'bg-subtle text-stone-200 border-white/15' };
+    case 'SCORE_COMPOSER':
+      return { label: 'Komposer', short: 'Score', className: 'bg-subtle text-stone-200 border-white/15' };
+    case 'OST_TRACK':
+    default:
+      return { label: 'OST', short: 'OST', className: 'bg-subtle text-stone-200 border-white/15' };
+  }
 }
 
 export function formatDateId(dateStr) {
@@ -63,7 +100,7 @@ export function getScreeningBadge(status) {
 export function getAccessTypeBadge(accessType) {
   switch (accessType) {
     case 'FREE':
-      return { label: 'Gratis Resmi', className: 'bg-emeraldok-soft text-emeraldok border-emerald-500/30' };
+      return { label: 'Gratis', className: 'bg-emeraldok-soft text-emeraldok border-emerald-500/30' };
     case 'FREEMIUM':
       return { label: 'Freemium', className: 'bg-ambercine-soft text-ambercine border-amber-500/30' };
     case 'RENT':

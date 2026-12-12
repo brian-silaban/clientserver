@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Libraries\CinemaService;
+use App\Libraries\SoundtrackService;
 use App\Services\RlsContextService;
 use App\Services\UserRankService;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -84,8 +85,9 @@ class Admin extends BaseApiController
                 'profile' => $openProfileReports,
                 'total'   => $openReviewReports + $openProfileReports,
             ],
-            'audit_events_24h'  => $audit24h,
-            'cinema_connection' => (new CinemaService())->getStatus(),
+            'audit_events_24h'      => $audit24h,
+            'cinema_connection'     => (new CinemaService())->getStatus(),
+            'soundtrack_connection' => (new SoundtrackService())->getStatus(),
         ], 'Ringkasan dashboard administrator AniCine.');
     }
 

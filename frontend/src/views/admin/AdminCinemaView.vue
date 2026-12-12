@@ -28,7 +28,7 @@ async function loadMappings() {
   try {
     const [mapRes, movieRes] = await Promise.all([
       http.get('/admin/theatrical'),
-      http.get('/cinema/movies?anime_only=0').catch(() => ({ data: [] })),
+      http.get('/cinema/movies?anime_only=1').catch(() => ({ data: [] })),
     ]);
     mappings.value = (mapRes.data || []).map((row) => ({ ...row }));
     cinemaMovies.value = movieRes.data || [];
@@ -132,9 +132,9 @@ onMounted(loadMappings);
         />
       </div>
       <div class="sm:col-span-3">
-        <label class="mb-1 block text-xs font-semibold text-ink-muted">Film di Bioskop *</label>
+        <label class="mb-1 block text-xs font-semibold text-ink-muted">Film Anime di Bioskop *</label>
         <select v-if="cinemaMovies.length > 0" v-model="newForm.cinema_movie_id" required class="input-field text-xs">
-          <option value="" disabled>Pilih film dari data bioskop...</option>
+          <option value="" disabled>Pilih film anime bioskop...</option>
           <option v-for="m in cinemaMovies" :key="m.movie_id" :value="m.movie_id">
             {{ m.title }} (#{{ m.movie_id }})
           </option>

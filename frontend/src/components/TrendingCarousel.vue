@@ -54,7 +54,7 @@ function getTopBadge(item) {
             Anime Trending
           </h2>
           <p class="mt-0.5 text-xs text-stone-400">
-            Peringkat terpopuler pilihan penonton di katalog AniCine.
+            Peringkat terpopuler pilihan penonton AniCine.
           </p>
         </div>
 
@@ -89,7 +89,7 @@ function getTopBadge(item) {
       <div v-else class="group/rail relative">
         <button
           type="button"
-          class="absolute -left-3 top-[42%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-charcoal/90 text-white shadow-xl backdrop-blur-md transition-opacity hover:border-crimson hover:bg-crimson md:inline-flex"
+          class="absolute -left-3 top-[42%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-charcoal/95 text-white shadow-xl transition-colors hover:border-crimson hover:bg-crimson md:inline-flex"
           aria-label="Geser ke kiri"
           @click="scrollRail('prev')"
         >
@@ -106,12 +106,13 @@ function getTopBadge(item) {
             :to="`/anime/${item.anime_id}`"
             class="group w-[158px] shrink-0 snap-start focus-visible:outline-none sm:w-[182px]"
           >
-            <div class="relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated transition-all duration-300 group-hover:border-crimson/70">
+            <div class="relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated transition-colors duration-200 group-hover:border-crimson/70">
               <img
                 :src="item.image_url || POSTER_FALLBACK_SVG"
                 :alt="`Poster ${item.title}`"
                 loading="lazy"
-                class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                decoding="async"
+                class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                 @error="onPosterError"
               />
 
@@ -126,7 +127,7 @@ function getTopBadge(item) {
               </span>
 
               <!-- Pill Tipe / Episode Kanan Atas -->
-              <span class="absolute right-2 top-2 rounded-md bg-black/75 px-2 py-0.5 font-mono text-[10px] font-semibold text-stone-100 backdrop-blur-sm">
+              <span class="absolute right-2 top-2 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-stone-100">
                 {{ getTopBadge(item) }}
               </span>
 
@@ -166,7 +167,7 @@ function getTopBadge(item) {
 
         <button
           type="button"
-          class="absolute -right-3 top-[42%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-charcoal/90 text-white shadow-xl backdrop-blur-md transition-opacity hover:border-crimson hover:bg-crimson md:inline-flex"
+          class="absolute -right-3 top-[42%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-charcoal/95 text-white shadow-xl transition-colors hover:border-crimson hover:bg-crimson md:inline-flex"
           aria-label="Geser ke kanan"
           @click="scrollRail('next')"
         >

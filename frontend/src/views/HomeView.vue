@@ -122,13 +122,15 @@ onMounted(loadHomeData);
             <article
               v-for="item in nowShowingList"
               :key="item.anime_id"
-              class="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated transition-all hover:border-crimson/70"
+              class="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated transition-colors hover:border-crimson/70"
             >
               <RouterLink :to="`/anime/${item.anime_id}`" class="relative block aspect-[2/3] overflow-hidden bg-black">
                 <img
                   :src="item.image_url || POSTER_FALLBACK_SVG"
                   :alt="`Poster ${item.title}`"
-                  class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                  loading="lazy"
+                  decoding="async"
+                  class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                   @error="onPosterError"
                 />
                 <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
@@ -224,7 +226,7 @@ onMounted(loadHomeData);
           </p>
         </div>
         <RouterLink to="/anime" class="btn-secondary self-start sm:self-auto">
-          Lihat Semua Katalog
+          Lihat Semua Anime
           <ArrowRight class="h-4 w-4" :stroke-width="1.75" />
         </RouterLink>
       </div>
@@ -245,7 +247,7 @@ onMounted(loadHomeData);
           v-for="item in upcomingList"
           :key="item.anime_id"
           :to="`/anime/${item.anime_id}`"
-          class="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated transition-all duration-200 hover:-translate-y-0.5 hover:border-ambercine/60 hover:shadow-md"
+          class="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated transition-colors duration-200 hover:border-ambercine/60 hover:shadow-md"
         >
           <div>
             <div class="relative aspect-[2/3] overflow-hidden bg-charcoal">
@@ -253,7 +255,8 @@ onMounted(loadHomeData);
                 :src="item.image_url || POSTER_FALLBACK_SVG"
                 :alt="`Poster ${item.title}`"
                 loading="lazy"
-                class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                decoding="async"
+                class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                 @error="onPosterError"
               />
               <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
@@ -271,7 +274,7 @@ onMounted(loadHomeData);
 
               <span
                 v-if="item.trailer_youtube_id"
-                class="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm"
+                class="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-black/80 px-2 py-0.5 text-[10px] font-semibold text-white"
               >
                 <Play class="h-2.5 w-2.5 fill-white" />
                 Trailer

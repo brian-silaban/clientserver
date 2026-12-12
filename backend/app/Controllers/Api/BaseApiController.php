@@ -51,6 +51,23 @@ abstract class BaseApiController extends ResourceController
     }
 
     /**
+     * Menambahkan header Cache-Control publik yang aman untuk endpoint GET read-only
+     * agar Cloudflare dan browser dapat melayani respons lebih cepat tanpa meng-cache data privat.
+     */
+    protected function withPublicCache(
+        ResponseInterface $response,
+        int $maxAge = 60,
+        int $staleWhileRevalidate = 300
+    ): ResponseInterface {
+        $response->removeHeader('Cache-Control');
+
+        return $response->setHeader(
+            'Cache-Control',
+            sprintf('public, max-age=%d, stale-while-revalidate=%d', $maxAge, $staleWhileRevalidate)
+        );
+    }
+
+    /**
      * Mengembalikan respons gagal dengan status HTTP spesifik tanpa membocorkan stack trace.
      */
     protected function respondError(

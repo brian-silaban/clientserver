@@ -31,6 +31,7 @@ class Anime extends BaseApiController
     public function index()
     {
         $q       = trim((string) ($this->request->getGet('q') ?? ''));
+        $letter  = strtoupper(trim((string) ($this->request->getGet('letter') ?? '')));
         $typeId  = $this->request->getGet('type_id');
         $genreId = $this->request->getGet('genre_id');
         $year    = $this->request->getGet('year');
@@ -49,6 +50,14 @@ class Anime extends BaseApiController
             $params[] = $pattern;
             $params[] = $pattern;
             $params[] = $pattern;
+        }
+
+        // Filter berdasarkan huruf awal judul (A-Z atau '#' untuk angka/simbol)
+        if ($letter === '#' || $letter === '0-9') {
+            $where[] = "a.title ~ '^[^A-Za-z]'";
+        } elseif ($letter !== '' && preg_match('/^[A-Z]$/', $letter) === 1) {
+            $where[]  = 'lower(a.title) LIKE ?';
+            $params[] = strtolower($letter) . '%';
         }
 
         if ($typeId !== null && ctype_digit((string) $typeId)) {
@@ -126,7 +135,7 @@ class Anime extends BaseApiController
         }
         unset($row);
 
-        return $this->respondSuccess($rows, 'Daftar katalog anime.', 200, [
+        $response = $this->respondSuccess($rows, 'Daftar katalog anime.', 200, [
             'pager' => [
                 'current_page' => $page,
                 'per_page'     => $perPage,
@@ -134,6 +143,8 @@ class Anime extends BaseApiController
                 'total_pages'  => $totalPage,
             ],
         ]);
+
+        return $this->withPublicCache($response, 60, 180);
     }
 
     /**
@@ -142,7 +153,25 @@ class Anime extends BaseApiController
      */
     public function meta()
     {
-        return $this->respondSuccess($this->animeModel->getCatalogMeta(), 'Metadata referensi katalog anime.');
+        $meta = null;
+        try {
+            $meta = cache('anicine_catalog_meta_v1');
+        } catch (Throwable $e) {
+            $meta = null;
+        }
+
+        if (! is_array($meta)) {
+            $meta = $this->animeModel->getCatalogMeta();
+            try {
+                cache()->save('anicine_catalog_meta_v1', $meta, 600);
+            } catch (Throwable $e) {
+                // Abaikan bila cache file belum dapat ditulis
+            }
+        }
+
+        $response = $this->respondSuccess($meta, 'Metadata referensi katalog anime.');
+
+        return $this->withPublicCache($response, 300, 900);
     }
 
     /**
@@ -225,10 +254,12 @@ class Anime extends BaseApiController
         }
         unset($row);
 
-        return $this->respondSuccess($rows, 'Daftar anime trending.', 200, [
+        $response = $this->respondSuccess($rows, 'Daftar anime trending.', 200, [
             'total' => count($rows),
             'type'  => $typeParam,
         ]);
+
+        return $this->withPublicCache($response, 90, 300);
     }
 
     /**
@@ -301,9 +332,11 @@ class Anime extends BaseApiController
         }
         unset($row);
 
-        return $this->respondSuccess($rows, 'Daftar anime yang akan datang.', 200, [
+        $response = $this->respondSuccess($rows, 'Daftar anime yang akan datang.', 200, [
             'total' => count($rows),
         ]);
+
+        return $this->withPublicCache($response, 90, 300);
     }
 
     /**
@@ -350,25 +383,37 @@ class Anime extends BaseApiController
         $statusParam  = strtoupper(trim((string) ($this->request->getGet('status') ?? '')));
         $statusFilter = in_array($statusParam, ['NOW_SHOWING', 'UPCOMING'], true) ? $statusParam : null;
 
-        $data   = $this->animeModel->getTheatricalList($statusFilter);
-        $cinema = new CinemaService();
+        $data     = $this->animeModel->getTheatricalList($statusFilter);
+        $cinema   = new CinemaService();
+        $movieIds = [];
+
+        foreach ($data as $anime) {
+            if (! empty($anime['cinema_movie_id'])) {
+                $movieIds[] = (int) $anime['cinema_movie_id'];
+            }
+        }
+
+        // Ambil seluruh jadwal dalam satu panggilan batch (tanpa N+1 HTTP/SQL query)
+        try {
+            $showtimesByMovie = $cinema->getShowtimesForMappedMovies($movieIds);
+        } catch (Exception $e) {
+            $showtimesByMovie = [];
+        }
 
         foreach ($data as &$anime) {
-            $movieId = isset($anime['cinema_movie_id']) ? (int) $anime['cinema_movie_id'] : null;
-            try {
-                $anime['cinema_showtimes'] = $movieId ? $cinema->getShowtimes($movieId, null, null, true) : [];
-            } catch (Exception $e) {
-                $anime['cinema_showtimes'] = [];
-            }
+            $movieId                   = isset($anime['cinema_movie_id']) ? (int) $anime['cinema_movie_id'] : 0;
+            $anime['cinema_showtimes'] = $movieId > 0 ? ($showtimesByMovie[$movieId] ?? []) : [];
         }
         unset($anime);
 
-        return $this->respondSuccess(
+        $response = $this->respondSuccess(
             $data,
             'Daftar anime yang sedang atau akan tayang di bioskop Medan beserta jadwal penayangan.',
             200,
             ['total' => count($data)]
         );
+
+        return $this->withPublicCache($response, 60, 180);
     }
 
     /**
@@ -390,7 +435,9 @@ class Anime extends BaseApiController
         if (! empty($data['is_theatrical']) && ! empty($data['cinema_movie_id'])) {
             try {
                 $cinema                   = new CinemaService();
-                $data['cinema_showtimes'] = $cinema->getShowtimes((int) $data['cinema_movie_id'], null, null, true);
+                $movieId                  = (int) $data['cinema_movie_id'];
+                $grouped                  = $cinema->getShowtimesForMappedMovies([$movieId]);
+                $data['cinema_showtimes'] = $grouped[$movieId] ?? [];
             } catch (Exception $e) {
                 $data['cinema_showtimes'] = [];
             }

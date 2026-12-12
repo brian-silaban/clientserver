@@ -590,70 +590,96 @@ onMounted(loadAll);
       </div>
 
       <!-- TAB 2: Keamanan & Ganti Kata Sandi (User & Admin) -->
-      <section v-if="activeTab === 'security'" v-reveal class="ticket-card max-w-xl p-6">
-        <div class="flex items-center gap-2.5">
-          <Lock class="h-5 w-5 text-crimson" :stroke-width="1.75" />
-          <div>
-            <h2 class="font-display text-lg font-bold text-ink-heading">Ganti Kata Sandi</h2>
-            <p class="text-xs text-ink-muted">
-              Berlaku untuk akun member maupun administrator. Gunakan minimal 8 karakter yang kuat.
-            </p>
+      <div
+        v-if="activeTab === 'security'"
+        v-reveal
+        class="grid grid-cols-1 items-end gap-8 md:grid-cols-12"
+      >
+        <section class="ticket-card p-6 md:col-span-7 lg:col-span-7">
+          <div class="flex items-center gap-2.5">
+            <Lock class="h-5 w-5 text-crimson" :stroke-width="1.75" />
+            <div>
+              <h2 class="font-display text-lg font-bold text-ink-heading">Ganti Kata Sandi</h2>
+              <p class="text-xs text-ink-muted">
+                Berlaku untuk akun member maupun administrator. Gunakan minimal 8 karakter yang kuat.
+              </p>
+            </div>
           </div>
+
+          <form class="mt-5 space-y-4" @submit.prevent="savePassword">
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi Saat Ini *</label>
+              <input
+                v-model="passwordForm.current_password"
+                type="password"
+                required
+                autocomplete="current-password"
+                class="input-field"
+              />
+              <p v-if="passwordErrors.current_password" class="mt-1 text-xs text-crimson">
+                {{ passwordErrors.current_password }}
+              </p>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi Baru (Min. 8 Karakter) *</label>
+              <input
+                v-model="passwordForm.new_password"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="input-field"
+              />
+              <p v-if="passwordErrors.new_password" class="mt-1 text-xs text-crimson">
+                {{ passwordErrors.new_password }}
+              </p>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-ink-muted">Konfirmasi Kata Sandi Baru *</label>
+              <input
+                v-model="passwordForm.new_password_confirm"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="input-field"
+              />
+              <p v-if="passwordErrors.new_password_confirm" class="mt-1 text-xs text-crimson">
+                {{ passwordErrors.new_password_confirm }}
+              </p>
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button type="submit" class="btn-primary" :disabled="savingPassword">
+                <KeyRound class="h-4 w-4" :stroke-width="1.75" />
+                {{ savingPassword ? 'Memperbarui...' : 'Perbarui Kata Sandi' }}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Maskot AniCine Pose Rahasia di Samping Form Kata Sandi -->
+        <div
+          class="pointer-events-none hidden select-none items-end justify-center md:col-span-5 md:flex lg:col-span-5"
+          aria-hidden="true"
+        >
+          <picture>
+            <source srcset="/images/mascot-secret.webp" type="image/webp" />
+            <img
+              src="/images/mascot-secret.png"
+              alt=""
+              width="245"
+              height="640"
+              loading="lazy"
+              decoding="async"
+              draggable="false"
+              class="mascot-fade-mask h-[340px] w-auto object-contain lg:h-[385px]"
+            />
+          </picture>
         </div>
-
-        <form class="mt-5 space-y-4" @submit.prevent="savePassword">
-          <div>
-            <label class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi Saat Ini *</label>
-            <input
-              v-model="passwordForm.current_password"
-              type="password"
-              required
-              autocomplete="current-password"
-              class="input-field"
-            />
-            <p v-if="passwordErrors.current_password" class="mt-1 text-xs text-crimson">
-              {{ passwordErrors.current_password }}
-            </p>
-          </div>
-
-          <div>
-            <label class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi Baru (Min. 8 Karakter) *</label>
-            <input
-              v-model="passwordForm.new_password"
-              type="password"
-              required
-              minlength="8"
-              autocomplete="new-password"
-              class="input-field"
-            />
-            <p v-if="passwordErrors.new_password" class="mt-1 text-xs text-crimson">
-              {{ passwordErrors.new_password }}
-            </p>
-          </div>
-
-          <div>
-            <label class="mb-1 block text-xs font-semibold text-ink-muted">Konfirmasi Kata Sandi Baru *</label>
-            <input
-              v-model="passwordForm.new_password_confirm"
-              type="password"
-              required
-              minlength="8"
-              autocomplete="new-password"
-              class="input-field"
-            />
-            <p v-if="passwordErrors.new_password_confirm" class="mt-1 text-xs text-crimson">
-              {{ passwordErrors.new_password_confirm }}
-            </p>
-          </div>
-
-          <div class="flex justify-end pt-2">
-            <button type="submit" class="btn-primary" :disabled="savingPassword">
-              <KeyRound class="h-4 w-4" :stroke-width="1.75" />
-              {{ savingPassword ? 'Memperbarui...' : 'Perbarui Kata Sandi' }}
-            </button>
-          </div>
-        </form>
-      </section>
+      </div>
 
       <!-- TAB 3: Panduan 6 Tingkatan Gelar & Riwayat Ulasan -->
       <div v-if="activeTab === 'ranks'" v-reveal class="space-y-6">
@@ -767,3 +793,10 @@ onMounted(loadAll);
     </div>
   </div>
 </template>
+
+<style scoped>
+.mascot-fade-mask {
+  -webkit-mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
+}
+</style>

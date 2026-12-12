@@ -90,7 +90,7 @@ onMounted(loadWatchlist);
       </div>
       <RouterLink to="/anime" class="btn-secondary self-start sm:self-auto">
         <Compass class="h-4 w-4" :stroke-width="1.75" />
-        Tambah dari Katalog
+        Tambah dari Daftar Anime
       </RouterLink>
     </div>
 
@@ -173,7 +173,7 @@ onMounted(loadWatchlist);
               {{ row.title }}
             </RouterLink>
             <p class="text-xs text-ink-muted tabular-nums">
-              {{ row.type_name }} · Total {{ row.total_episodes || '?' }} eps · Skor Katalog {{ row.anime_score || '-' }}
+              {{ row.type_name }} · Total {{ row.total_episodes || '?' }} eps · Skor {{ row.anime_score || '-' }}
             </p>
           </div>
         </div>

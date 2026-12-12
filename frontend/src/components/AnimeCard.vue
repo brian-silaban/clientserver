@@ -14,7 +14,7 @@ defineProps({
 <template>
   <RouterLink
     :to="`/anime/${anime.anime_id}`"
-    class="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated transition-all hover:border-white/15 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+    class="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated transition-colors hover:border-white/20 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
   >
     <!-- Poster Rasio 2:3 dengan Gradient Scrim -->
     <div class="relative aspect-[2/3] w-full overflow-hidden bg-charcoal">
@@ -22,7 +22,8 @@ defineProps({
         :src="anime.image_url || POSTER_FALLBACK_SVG"
         :alt="`Poster ${anime.title}`"
         loading="lazy"
-        class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+        decoding="async"
+        class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
         @error="onPosterError"
       />
       <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
@@ -39,14 +40,14 @@ defineProps({
         </span>
         <span
           v-else
-          class="rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-medium text-stone-100 backdrop-blur-sm"
+          class="rounded-md bg-black/80 px-2 py-0.5 text-[11px] font-medium text-stone-100"
         >
           {{ anime.type_name || 'Anime' }}
         </span>
 
         <span
           v-if="anime.rating_code"
-          class="rounded-md bg-black/65 px-1.5 py-0.5 font-mono text-[10px] font-medium text-stone-200 backdrop-blur-sm"
+          class="rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-stone-200"
         >
           {{ anime.rating_code }}
         </span>
@@ -54,7 +55,7 @@ defineProps({
 
       <!-- Skor di Bawah Poster -->
       <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between">
-        <span class="inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-xs font-semibold text-amber-400 tabular-nums backdrop-blur-sm">
+        <span class="inline-flex items-center gap-1 rounded-md bg-black/80 px-2 py-0.5 text-xs font-semibold text-amber-400 tabular-nums">
           <Star class="h-3 w-3 fill-amber-400 text-amber-400" :stroke-width="1.75" />
           {{ anime.score || '-' }}
         </span>
@@ -74,7 +75,7 @@ defineProps({
           {{ anime.title }}
         </h3>
         <p class="mt-0.5 line-clamp-1 text-xs text-ink-muted">
-          {{ anime.title_english || anime.title_japanese || 'Katalog AniCine' }}
+          {{ anime.title_english || anime.title_japanese || 'AniCine' }}
         </p>
       </div>
 

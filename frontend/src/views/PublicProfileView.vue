@@ -138,7 +138,7 @@ onMounted(loadPublicProfile);
       <p class="mt-2 text-sm text-ink-muted">{{ notFoundMessage }}</p>
       <RouterLink to="/anime" class="btn-secondary mt-5 inline-flex">
         <ArrowLeft class="h-4 w-4" :stroke-width="1.75" />
-        Kembali ke Katalog
+        Kembali ke Daftar Anime
       </RouterLink>
     </div>
 

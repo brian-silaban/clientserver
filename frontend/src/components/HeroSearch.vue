@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
-import { Search, Film, Compass, ArrowRight } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
+import { Search } from 'lucide-vue-next';
 
 const props = defineProps({
   /** Daftar genre dari /api/v1/anime/meta untuk chip filter cepat */
@@ -74,14 +74,21 @@ function goToGenre(genreId) {
 </script>
 
 <template>
-  <section class="relative overflow-hidden border-b border-white/10 bg-charcoal text-stone-100">
+  <section class="relative flex min-h-[calc(100svh-4rem)] items-center overflow-hidden border-b border-white/10 bg-charcoal text-stone-100">
     <!-- Latar Ilustrasi Anime Sinematik (Jalanan Bioskop Jepang Senja-Malam) -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <img
-        src="/images/hero-anime-bg.jpg"
-        alt=""
-        class="h-full w-full scale-[1.02] object-cover object-center opacity-50"
-      />
+      <picture>
+        <source srcset="/images/hero-anime-bg.webp" type="image/webp" />
+        <img
+          src="/images/hero-anime-bg.jpg"
+          alt=""
+          width="1344"
+          height="756"
+          fetchpriority="high"
+          decoding="async"
+          class="h-full w-full scale-[1.02] object-cover object-center opacity-50"
+        />
+      </picture>
       <!-- Scrim Radial & Vertikal Halus agar Teks Putih Tetap Sangat Tajam -->
       <div
         class="absolute inset-0 bg-[radial-gradient(ellipse_72%_62%_at_50%_45%,rgba(18,19,22,0.78)_0%,rgba(18,19,22,0.38)_100%)]"
@@ -104,7 +111,7 @@ function goToGenre(genreId) {
 
       <!-- Subjudul 1-2 Baris Bersih -->
       <p class="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-stone-200/90 drop-shadow-sm sm:text-base">
-        Jelajahi katalog anime dengan sinopsis Bahasa Indonesia, trailer resmi, tautan tonton legal, hingga jadwal bioskop Kota Medan.
+        Sinopsis Bahasa Indonesia, trailer resmi, tautan tonton legal, hingga jadwal bioskop Kota Medan dalam satu tempat.
       </p>
 
       <!-- Bilah Pencarian Utama Besar di Tengah -->
@@ -113,7 +120,7 @@ function goToGenre(genreId) {
         @submit.prevent="submitQuickSearch"
       >
         <div
-          class="group relative flex items-center rounded-full border border-white/20 bg-charcoal/85 shadow-[0_16px_44px_rgba(0,0,0,0.6)] backdrop-blur-md transition-all focus-within:border-crimson/80 focus-within:ring-2 focus-within:ring-crimson/30"
+          class="group relative flex items-center rounded-full border border-white/20 bg-charcoal/90 shadow-[0_16px_44px_rgba(0,0,0,0.55)] transition-colors focus-within:border-crimson/80 focus-within:ring-2 focus-within:ring-crimson/30"
         >
           <Search
             class="pointer-events-none absolute left-4 h-5 w-5 text-stone-300 transition-colors group-focus-within:text-white sm:left-5"
@@ -144,40 +151,11 @@ function goToGenre(genreId) {
           v-for="genre in quickGenres"
           :key="genre.genre_id"
           type="button"
-          class="rounded-full border border-white/15 bg-charcoal/70 px-3.5 py-1.5 text-xs font-medium text-stone-200 backdrop-blur-sm transition-colors hover:border-white/35 hover:bg-charcoal/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+          class="rounded-full border border-white/15 bg-charcoal/85 px-3.5 py-1.5 text-xs font-medium text-stone-200 transition-colors hover:border-white/35 hover:bg-charcoal hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
           @click="goToGenre(genre.genre_id)"
         >
           {{ genre.genre_name }}
         </button>
-      </div>
-
-      <!-- Tautan Pintas Minimalis -->
-      <div class="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-stone-200">
-        <RouterLink
-          to="/bioskop"
-          class="group inline-flex items-center gap-1.5 transition-colors hover:text-white"
-        >
-          <Film class="h-3.5 w-3.5 text-crimson" :stroke-width="1.75" />
-          <span>Jadwal Bioskop Medan</span>
-          <span
-            v-if="nowShowingCount > 0"
-            class="rounded-full bg-crimson/25 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-200 backdrop-blur-sm tabular-nums"
-          >
-            {{ nowShowingCount }} tayang
-          </span>
-          <ArrowRight class="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" :stroke-width="2" />
-        </RouterLink>
-
-        <span class="hidden h-3 w-px bg-white/20 sm:inline-block" aria-hidden="true" />
-
-        <RouterLink
-          to="/anime"
-          class="group inline-flex items-center gap-1.5 transition-colors hover:text-white"
-        >
-          <Compass class="h-3.5 w-3.5 text-amber-400" :stroke-width="1.75" />
-          <span>Jelajahi Semua Katalog</span>
-          <ArrowRight class="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" :stroke-width="2" />
-        </RouterLink>
       </div>
     </div>
   </section>

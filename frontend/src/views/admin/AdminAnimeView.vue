@@ -147,7 +147,7 @@ async function submitForm() {
   try {
     if (editingId.value === null) {
       await http.post('/anime', payload);
-      toast.success('Anime baru berhasil ditambahkan ke katalog.');
+      toast.success('Anime baru berhasil ditambahkan.');
     } else {
       await http.put(`/anime/${editingId.value}`, payload);
       toast.success('Data anime berhasil diperbarui.');
@@ -165,7 +165,7 @@ async function submitForm() {
 async function deleteAnime(row) {
   const confirmed = await confirmDialog.ask({
     title: 'Hapus Anime?',
-    message: `Hapus anime "${row.title}" (#${row.anime_id}) secara permanen dari katalog?`,
+    message: `Hapus anime "${row.title}" (#${row.anime_id}) secara permanen dari daftar anime?`,
     confirmText: 'Ya, Hapus',
     cancelText: 'Batal',
     variant: 'danger',
@@ -191,9 +191,9 @@ onMounted(() => {
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
-          Manajemen Katalog · AniCine
+          Manajemen Anime · AniCine
         </p>
-        <h1 class="mt-1 font-display text-2xl font-bold text-ink-heading">Kelola Katalog Anime</h1>
+        <h1 class="mt-1 font-display text-2xl font-bold text-ink-heading">Kelola Daftar Anime</h1>
       </div>
       <button type="button" class="btn-primary" @click="openCreateModal">
         <Plus class="h-4 w-4" :stroke-width="1.75" />
@@ -225,7 +225,7 @@ onMounted(() => {
           </thead>
           <tbody class="divide-y divide-white/10">
             <tr v-if="loading">
-              <td colspan="7" class="px-4 py-8 text-center text-ink-muted">Memuat katalog...</td>
+              <td colspan="7" class="px-4 py-8 text-center text-ink-muted">Memuat daftar anime...</td>
             </tr>
             <tr v-for="row in items" v-else :key="row.anime_id" class="hover:bg-subtle/30">
               <td class="px-4 py-3 font-mono text-xs text-ink-muted tabular-nums">#{{ row.anime_id }}</td>

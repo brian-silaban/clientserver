@@ -38,7 +38,7 @@ defineProps({
           Rekomendasi Anime untuk Anda
         </h2>
         <p class="mt-0.5 text-xs text-ink-muted">
-          Dipilih otomatis dari katalog AniCine berdasarkan kesamaan genre dan studio produksi.
+          Dipilih berdasarkan kesamaan genre dan studio produksi.
         </p>
       </div>
     </div>

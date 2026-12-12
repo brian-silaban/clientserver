@@ -59,13 +59,13 @@ onMounted(loadDashboard);
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="ticket-card p-5">
           <div class="flex items-center justify-between text-ink-muted">
-            <span class="text-xs font-semibold uppercase">Total Katalog Anime</span>
+            <span class="text-xs font-semibold uppercase">Total Judul Anime</span>
             <Library class="h-4 w-4 text-crimson" :stroke-width="1.75" />
           </div>
           <p class="mt-2 font-display text-3xl font-bold text-ink-heading tabular-nums">
             {{ Number(stats.total_anime).toLocaleString('id-ID') }}
           </p>
-          <p class="mt-1 text-xs text-ink-muted">Judul terdaftar di katalog</p>
+          <p class="mt-1 text-xs text-ink-muted">Judul anime terdaftar</p>
         </div>
 
         <div class="ticket-card p-5">
@@ -112,22 +112,46 @@ onMounted(loadDashboard);
       <!-- Status Integrasi Partner & Akses Cepat -->
       <div class="grid gap-6 lg:grid-cols-12">
         <div class="ticket-card p-5 lg:col-span-6">
-          <h2 class="font-display text-lg font-bold text-ink-heading">Status Integrasi Layanan Bioskop Partner</h2>
+          <h2 class="font-display text-lg font-bold text-ink-heading">Status Layanan Terhubung</h2>
           <dl class="mt-4 space-y-2.5 text-sm">
             <div class="flex items-center justify-between border-b border-white/10 pb-2">
-              <dt class="text-ink-muted">Sumber Data</dt>
-              <dd class="rounded bg-emeraldok-soft px-2.5 py-0.5 text-xs font-semibold text-emeraldok">
-                {{ stats.cinema_connection?.mode === 'EXTERNAL_API' ? 'Layanan Partner Online' : 'Data Lokal Aktif' }}
+              <dt class="text-ink-muted">Layanan Jadwal Bioskop</dt>
+              <dd
+                class="rounded px-2.5 py-0.5 text-xs font-semibold"
+                :class="
+                  stats.cinema_connection?.mode === 'EXTERNAL_API'
+                    ? 'bg-emeraldok-soft text-emeraldok'
+                    : 'bg-ambercine-soft text-ambercine'
+                "
+              >
+                {{
+                  stats.cinema_connection?.mode === 'EXTERNAL_API'
+                    ? `Aktif (${stats.cinema_connection?.anime_movies_count ?? 0} film anime)`
+                    : 'Data Cadangan'
+                }}
               </dd>
             </div>
             <div class="flex items-center justify-between border-b border-white/10 pb-2">
-              <dt class="text-ink-muted">Mode Akses</dt>
-              <dd class="text-xs font-medium text-ink-heading">Hanya Baca (Jadwal &amp; Lokasi)</dd>
+              <dt class="text-ink-muted">Layanan Soundtrack Anime</dt>
+              <dd
+                class="rounded px-2.5 py-0.5 text-xs font-semibold tabular-nums"
+                :class="
+                  stats.soundtrack_connection?.external_online
+                    ? 'bg-emeraldok-soft text-emeraldok'
+                    : 'bg-crimson-soft text-rose-300'
+                "
+              >
+                {{
+                  stats.soundtrack_connection?.external_online
+                    ? `Aktif (${Number(stats.soundtrack_connection?.total_anime_tracks ?? 0).toLocaleString('id-ID')} OST anime)`
+                    : 'Tidak Aktif'
+                }}
+              </dd>
             </div>
             <div class="flex items-center justify-between">
-              <dt class="text-ink-muted">Cakupan Wilayah</dt>
-              <dd class="text-xs font-medium text-ink-muted">
-                {{ stats.cinema_connection?.city_target || 'Medan (Sumatera Utara)' }}
+              <dt class="text-ink-muted">Mode &amp; Cakupan</dt>
+              <dd class="text-xs font-medium text-ink-heading">
+                Hanya Baca · Khusus Anime · {{ stats.cinema_connection?.city_target || 'Medan' }}
               </dd>
             </div>
           </dl>

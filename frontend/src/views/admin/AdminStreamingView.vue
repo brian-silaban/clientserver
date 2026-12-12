@@ -185,7 +185,7 @@ onMounted(loadLinks);
       <div class="sm:col-span-2">
         <label class="mb-1 block text-xs font-semibold text-ink-muted">Jenis Akses</label>
         <select v-model="newForm.access_type" class="input-field">
-          <option value="FREE">Gratis Resmi</option>
+          <option value="FREE">Gratis</option>
           <option value="FREEMIUM">Freemium</option>
           <option value="SUBSCRIPTION">Langganan</option>
           <option value="RENT">Sewa / Beli</option>
@@ -255,7 +255,7 @@ onMounted(loadLinks);
                 <input v-model="row.platform_name" type="text" class="input-field !w-36 !py-1 text-xs font-semibold" />
                 <div class="flex items-center gap-1.5">
                   <select v-model="row.access_type" class="input-field !w-32 !py-1 text-[11px]">
-                    <option value="FREE">Gratis Resmi</option>
+                    <option value="FREE">Gratis</option>
                     <option value="FREEMIUM">Freemium</option>
                     <option value="SUBSCRIPTION">Langganan</option>
                     <option value="RENT">Sewa / Beli</option>

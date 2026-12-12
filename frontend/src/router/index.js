@@ -18,7 +18,7 @@ const routes = [
         path: 'anime',
         name: 'anime-catalog',
         component: () => import('@/views/AnimeCatalogView.vue'),
-        meta: { title: 'Katalog Anime | AniCine' },
+        meta: { title: 'Daftar Anime | AniCine' },
       },
       {
         path: 'anime/:id',
@@ -31,6 +31,12 @@ const routes = [
         name: 'cinema-schedule',
         component: () => import('@/views/CinemaScheduleView.vue'),
         meta: { title: 'Anime di Bioskop Medan | AniCine' },
+      },
+      {
+        path: 'soundtrack',
+        name: 'soundtrack-catalog',
+        component: () => import('@/views/SoundtrackCatalogView.vue'),
+        meta: { title: 'Soundtrack Anime (OST) | AniCine' },
       },
       {
         path: 'about',
@@ -85,7 +91,7 @@ const routes = [
         path: 'anime',
         name: 'admin-anime',
         component: () => import('@/views/admin/AdminAnimeView.vue'),
-        meta: { title: 'Kelola Katalog Anime | Admin AniCine' },
+        meta: { title: 'Kelola Daftar Anime | Admin AniCine' },
       },
       {
         path: 'bioskop',

@@ -19,17 +19,19 @@ import {
 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
+import { useConfirmStore } from '@/stores/confirm';
 import UserAvatar from '@/components/UserAvatar.vue';
 import RankBadge from '@/components/RankBadge.vue';
 
 const auth = useAuthStore();
 const toast = useToastStore();
+const confirmDialog = useConfirmStore();
 const router = useRouter();
 const sidebarOpen = ref(false);
 
 const navItems = [
   { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, exact: true },
-  { label: 'Katalog Anime', to: '/admin/anime', icon: Library },
+  { label: 'Daftar Anime', to: '/admin/anime', icon: Library },
   { label: 'Pemetaan Bioskop', to: '/admin/bioskop', icon: Clapperboard },
   { label: 'Moderasi Ulasan', to: '/admin/reviews', icon: MessageSquare },
   { label: 'Laporan Pengguna', to: '/admin/reports', icon: Flag },
@@ -39,7 +41,19 @@ const navItems = [
   { label: 'Backup & Verifikasi', to: '/admin/backups', icon: HardDrive },
 ];
 
-function handleLogout() {
+async function handleLogout() {
+  sidebarOpen.value = false;
+
+  const confirmed = await confirmDialog.ask({
+    title: 'Keluar dari Panel Admin?',
+    message: 'Apakah Anda yakin ingin mengakhiri sesi administrator dan keluar dari akun?',
+    confirmText: 'Ya, Keluar',
+    cancelText: 'Batal',
+    variant: 'danger',
+  });
+
+  if (!confirmed) return;
+
   auth.logout();
   toast.info('Sesi administrator telah berakhir.');
   router.push({ name: 'login' });

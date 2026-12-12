@@ -36,7 +36,10 @@ async function handleSubmit() {
       location: form.location || null,
       birth_date: form.birth_date || null,
     });
-    toast.success(`Akun ${user.username} berhasil dibuat!`);
+    toast.welcome(
+      `Selamat datang di AniCine, ${user.username}!`,
+      'Akun Anda berhasil dibuat dan siap digunakan.'
+    );
 
     const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : null;
     router.push(redirectPath || { name: 'home' });

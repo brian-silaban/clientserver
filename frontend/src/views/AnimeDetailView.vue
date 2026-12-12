@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Users,
   FileText,
+  Music,
 } from 'lucide-vue-next';
 import { http } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -24,6 +25,7 @@ import AnimeReviewSection from '@/components/AnimeReviewSection.vue';
 import AnimeTrailerPlayer from '@/components/AnimeTrailerPlayer.vue';
 import AnimeCharactersGrid from '@/components/AnimeCharactersGrid.vue';
 import AnimeRecommendationsStrip from '@/components/AnimeRecommendationsStrip.vue';
+import AnimeSoundtrackSection from '@/components/AnimeSoundtrackSection.vue';
 import { POSTER_FALLBACK_SVG, getScreeningBadge, onPosterError } from '@/utils/formatters';
 
 const route = useRoute();
@@ -34,6 +36,7 @@ const anime = ref(null);
 const loading = ref(true);
 const errorMsg = ref('');
 const activeTab = ref('overview');
+const soundtrackCount = ref(null);
 
 // State Watchlist Pribadi
 const inWatchlist = ref(false);
@@ -56,6 +59,7 @@ async function loadDetail() {
   loading.value = true;
   errorMsg.value = '';
   activeTab.value = 'overview';
+  soundtrackCount.value = null;
   try {
     const res = await http.get(`/anime/${route.params.id}`);
     anime.value = res.data;
@@ -151,7 +155,7 @@ onMounted(loadDetail);
         class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-crimson"
       >
         <ArrowLeft class="h-4 w-4" :stroke-width="1.75" />
-        Kembali ke Katalog Anime
+        Kembali ke Daftar Anime
       </RouterLink>
     </div>
 
@@ -213,7 +217,7 @@ onMounted(loadDetail);
                 <div class="mt-4 flex flex-wrap gap-2.5 text-xs tabular-nums">
                   <span class="inline-flex items-center gap-1 rounded-lg bg-ambercine-soft px-2.5 py-1.5 font-bold text-ambercine">
                     <Star class="h-3.5 w-3.5 fill-ambercine" :stroke-width="1.75" />
-                    Katalog {{ anime.score || '-' }}
+                    Skor {{ anime.score || '-' }}
                   </span>
                   <span class="inline-flex items-center gap-1 rounded-lg bg-crimson-soft px-2.5 py-1.5 font-bold text-crimson">
                     <MessageSquare class="h-3.5 w-3.5" :stroke-width="1.75" />
@@ -277,6 +281,19 @@ onMounted(loadDetail);
             >
               <Users class="h-3.5 w-3.5" :stroke-width="1.75" />
               Karakter ({{ (anime.characters || []).length }})
+            </button>
+            <button
+              type="button"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 transition-colors"
+              :class="
+                activeTab === 'soundtrack'
+                  ? 'bg-crimson text-white shadow-sm'
+                  : 'text-ink-muted hover:bg-subtle hover:text-ink-heading'
+              "
+              @click="activeTab = 'soundtrack'"
+            >
+              <Music class="h-3.5 w-3.5" :stroke-width="1.75" />
+              OST<template v-if="soundtrackCount !== null">&nbsp;({{ soundtrackCount }})</template>
             </button>
             <button
               type="button"
@@ -399,7 +416,15 @@ onMounted(loadDetail);
             <AnimeCharactersGrid :characters="anime.characters || []" />
           </div>
 
-          <!-- Tab 3: Rating & Ulasan Komunitas -->
+          <!-- Tab 3: Soundtrack Anime (API BelakangLayar Khusus Anime) -->
+          <div v-show="activeTab === 'soundtrack'">
+            <AnimeSoundtrackSection
+              :anime-id="anime.anime_id"
+              @loaded="soundtrackCount = $event"
+            />
+          </div>
+
+          <!-- Tab 4: Rating & Ulasan Komunitas -->
           <div v-show="activeTab === 'reviews'">
             <AnimeReviewSection
               :anime-id="anime.anime_id"

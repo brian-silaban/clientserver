@@ -24,12 +24,14 @@ class Cinema extends BaseApiController
      */
     public function status()
     {
-        return $this->respondSuccess($this->cinema->getStatus(), 'Status layanan informasi bioskop Medan.');
+        $response = $this->respondSuccess($this->cinema->getStatus(), 'Status layanan informasi bioskop Medan.');
+
+        return $this->withPublicCache($response, 60, 180);
     }
 
     /**
      * GET /api/v1/cinema/movies
-     * Daftar film bioskop. Default `anime_only=1` agar client hanya melihat film anime tayang.
+     * Daftar film bioskop. Default `anime_only=1` agar client HANYA melihat film anime.
      */
     public function movies()
     {
@@ -38,9 +40,12 @@ class Cinema extends BaseApiController
         $animeOnly    = ($animeOnlyRaw === null) ? true : filter_var($animeOnlyRaw, FILTER_VALIDATE_BOOLEAN);
         $movies       = $this->cinema->getMovies($q !== null ? (string) $q : null, $animeOnly);
 
-        return $this->respondSuccess($movies, 'Daftar film anime di bioskop Medan.', 200, [
-            'total' => count($movies),
+        $response = $this->respondSuccess($movies, 'Daftar film anime di bioskop Medan.', 200, [
+            'total'               => count($movies),
+            'anime_only_enforced' => $animeOnly,
         ]);
+
+        return $this->withPublicCache($response, 120, 300);
     }
 
     /**
@@ -69,9 +74,12 @@ class Cinema extends BaseApiController
             }
 
             if ($resolvedMovieId === null) {
-                return $this->respondSuccess([], 'Anime ini belum memiliki jadwal tayang aktif di bioskop Medan.', 200, [
-                    'total' => 0,
+                $response = $this->respondSuccess([], 'Anime ini belum memiliki jadwal tayang aktif di bioskop Medan.', 200, [
+                    'total'               => 0,
+                    'anime_only_enforced' => true,
                 ]);
+
+                return $this->withPublicCache($response, 60, 180);
             }
         }
 
@@ -82,9 +90,12 @@ class Cinema extends BaseApiController
             true
         );
 
-        return $this->respondSuccess($showtimes, 'Jadwal tayang anime di bioskop Medan.', 200, [
-            'total' => count($showtimes),
+        $response = $this->respondSuccess($showtimes, 'Jadwal tayang anime di bioskop Medan.', 200, [
+            'total'               => count($showtimes),
+            'anime_only_enforced' => true,
         ]);
+
+        return $this->withPublicCache($response, 60, 180);
     }
 
     /**
@@ -93,10 +104,17 @@ class Cinema extends BaseApiController
      */
     public function studios()
     {
-        $studios = $this->cinema->getStudios();
+        $summary = $this->cinema->getStudiosSummary();
+        $studios = $summary['studios'] ?? [];
 
-        return $this->respondSuccess($studios, 'Daftar jaringan bioskop dan studio di Kota Medan.', 200, [
-            'total' => count($studios),
+        $response = $this->respondSuccess($studios, 'Daftar jaringan bioskop dan studio di Kota Medan.', 200, [
+            'total'        => count($studios),
+            'cinemas'      => $summary['cinemas'] ?? [],
+            'kecamatan'    => $summary['kecamatan'] ?? [],
+            'studio_types' => $summary['studio_types'] ?? [],
+            'data_source'  => $summary['data_source'] ?? 'nontonyuk_api',
         ]);
+
+        return $this->withPublicCache($response, 300, 600);
     }
 }

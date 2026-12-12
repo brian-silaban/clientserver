@@ -33,6 +33,7 @@ function buildSecurityHeaders(apiOrigin, { isDev = false } = {}) {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src ${uniqueImg}`,
+    "media-src 'self' https: blob:",
     `connect-src ${uniqueConnect}`,
     "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com",
     "object-src 'none'",
@@ -70,6 +71,18 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
+    },
+    build: {
+      target: 'es2020',
+      cssCodeSplit: true,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vue-vendor': ['vue', 'vue-router', 'pinia'],
+            icons: ['lucide-vue-next'],
+          },
+        },
       },
     },
     server: {

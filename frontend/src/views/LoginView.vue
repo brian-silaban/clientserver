@@ -25,7 +25,10 @@ async function handleSubmit() {
 
   try {
     const user = await auth.login(form.identifier, form.password);
-    toast.success(`Selamat datang kembali, ${user.username}!`);
+    toast.welcome(
+      `Selamat datang kembali, ${user.username}!`,
+      'Anda berhasil masuk ke akun AniCine.'
+    );
 
     const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : null;
     if (redirectPath) {

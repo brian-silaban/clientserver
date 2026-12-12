@@ -31,6 +31,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
     $routes->get('anime/tahun/(:num)', 'Anime::byYear/$1');
     $routes->get('anime/(:num)/characters', 'Anime::characters/$1');
     $routes->get('anime/(:num)/recommendations', 'Anime::recommendations/$1');
+    $routes->get('anime/(:num)/soundtracks', 'Soundtrack::byAnime/$1');
     $routes->get('anime/(:num)/reviews', 'Review::byAnime/$1');
     $routes->get('anime/(:num)/streaming-links', 'StreamingLink::byAnime/$1');
     $routes->get('anime/(:num)', 'Anime::show/$1');
@@ -39,6 +40,11 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
     $routes->get('cinema/movies', 'Cinema::movies');
     $routes->get('cinema/showtimes', 'Cinema::showtimes');
     $routes->get('cinema/studios', 'Cinema::studios');
+
+    // Soundtrack Anime Partner API (Read-Only, khusus media_type=ANIME)
+    $routes->get('soundtracks/status', 'Soundtrack::status');
+    $routes->get('soundtracks', 'Soundtrack::index');
+    $routes->get('soundtracks/(:segment)', 'Soundtrack::show/$1');
 
     // Profil publik pengguna (hanya mengekspos data publik; tanpa email/birth_date)
     $routes->get('users/(:segment)', 'Profile::show/$1');
@@ -64,6 +70,9 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
         $routes->post('reviews/(:num)/helpful', 'ReviewInteraction::toggleHelpful/$1');
         $routes->post('reviews/(:num)/replies', 'ReviewInteraction::addReply/$1');
         $routes->delete('replies/(:num)', 'ReviewInteraction::deleteReply/$1');
+
+        // Akses audio preview terproteksi soundtrack anime (opsional jika kredensial layanan aktif)
+        $routes->get('soundtracks/(:segment)/audio', 'Soundtrack::audio/$1');
     });
 
     // Pembuatan ulasan & pelaporan dilindungi JWT + Rate Limiting

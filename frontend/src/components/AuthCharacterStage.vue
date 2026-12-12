@@ -12,11 +12,17 @@ defineProps({
   <section class="relative flex min-h-[calc(100vh-10.5rem)] items-center justify-center overflow-hidden px-4 py-14 sm:px-6">
     <!-- Latar Belakang Atmosferik Redup Ber-Vignette Halus -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <img
-        src="/images/hero-anime-bg.jpg"
-        alt=""
-        class="h-full w-full scale-105 object-cover object-center opacity-25 blur-[2px]"
-      />
+      <picture>
+        <source srcset="/images/hero-anime-bg.webp" type="image/webp" />
+        <img
+          src="/images/hero-anime-bg.jpg"
+          alt=""
+          width="1344"
+          height="756"
+          decoding="async"
+          class="h-full w-full scale-105 object-cover object-center opacity-25 blur-[2px]"
+        />
+      </picture>
       <div
         class="absolute inset-0 bg-[radial-gradient(ellipse_68%_65%_at_50%_48%,rgba(18,19,22,0.55)_0%,rgba(18,19,22,0.92)_100%)]"
       />
@@ -29,37 +35,30 @@ defineProps({
       />
     </div>
 
-    <!-- Panggung Utama: Karakter Kiri + Kartu Form Tengah + Karakter Kanan -->
+    <!-- Panggung Utama: Maskot AniCine Kiri + Kartu Form Tengah -->
     <div class="relative mx-auto w-full" :class="cardWidthClass">
-      <!-- Karakter Anime Kiri (Gaya Cel-Anime Klasik, Mengapit Tepi Kiri Kartu Tanpa Terpotong) -->
+      <!-- Maskot Resmi AniCine di Sisi Kiri -->
       <div
-        class="pointer-events-none absolute -left-[235px] bottom-0 z-0 hidden select-none lg:block xl:-left-[270px]"
+        class="pointer-events-none absolute -left-[250px] bottom-0 z-0 hidden select-none lg:block xl:-left-[290px]"
         aria-hidden="true"
       >
-        <img
-          src="/images/auth-char-left.png"
-          alt=""
-          draggable="false"
-          class="auth-char-mask h-[330px] w-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.75)] xl:h-[375px]"
-        />
+        <picture>
+          <source srcset="/images/auth-mascot.webp" type="image/webp" />
+          <img
+            src="/images/auth-mascot.png"
+            alt=""
+            width="418"
+            height="640"
+            decoding="async"
+            draggable="false"
+            class="auth-char-mask h-[360px] w-auto object-contain xl:h-[410px]"
+          />
+        </picture>
       </div>
 
-      <!-- Karakter Anime Kanan (Gaya Cel-Anime Klasik, Mengapit Tepi Kanan Kartu Tanpa Terpotong) -->
+      <!-- Kartu Form Tengah -->
       <div
-        class="pointer-events-none absolute -right-[215px] bottom-0 z-0 hidden select-none lg:block xl:-right-[245px]"
-        aria-hidden="true"
-      >
-        <img
-          src="/images/auth-char-right.png"
-          alt=""
-          draggable="false"
-          class="auth-char-mask h-[330px] w-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.75)] xl:h-[375px]"
-        />
-      </div>
-
-      <!-- Kartu Form Tengah (Frosted Dark Glass) -->
-      <div
-        class="relative z-10 rounded-2xl border border-white/15 bg-charcoal-elevated/90 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.72)] backdrop-blur-xl sm:p-8"
+        class="relative z-10 rounded-2xl border border-white/15 bg-charcoal-elevated/95 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.68)] backdrop-blur-sm sm:p-8"
       >
         <slot />
       </div>

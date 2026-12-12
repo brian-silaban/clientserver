@@ -65,7 +65,7 @@ onMounted(loadLogs);
       <div class="sm:col-span-4">
         <select v-model="filters.table_name" class="input-field text-xs" @change="filters.page = 1; loadLogs()">
           <option value="">Semua Kategori Data</option>
-          <option value="anime">Katalog Anime</option>
+          <option value="anime">Daftar Anime</option>
           <option value="anime_cinema_map">Pemetaan Bioskop</option>
           <option value="app_user">Akun Pengguna</option>
           <option value="user_anime_list">Daftar Tontonan</option>

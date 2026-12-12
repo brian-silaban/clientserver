@@ -364,26 +364,69 @@ onMounted(loadReviews);
       </div>
     </div>
 
-    <!-- Distribusi Skor Komunitas -->
+    <!-- Distribusi Skor Komunitas (Gaya Histogram Editorial Ramping) -->
     <div
       v-if="summary.community_review_count > 0"
-      class="mt-4 grid grid-cols-5 gap-2 rounded-xl bg-subtle/40 p-3.5 sm:grid-cols-10"
+      class="mt-5 border-b border-white/10 pb-5"
     >
-      <div
-        v-for="scoreVal in [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]"
-        :key="scoreVal"
-        class="flex flex-col items-center gap-1 text-[11px] tabular-nums"
-      >
-        <div class="flex h-12 w-full items-end justify-center rounded bg-charcoal-elevated p-0.5">
-          <div
-            class="w-full rounded-sm bg-ambercine transition-all duration-500"
-            :style="{
-              height: `${Math.round(((summary.distribution?.[String(scoreVal)] || 0) / maxDistCount) * 100)}%`,
-            }"
-          />
+      <div class="mb-3 flex items-center justify-between text-[11px]">
+        <span class="font-mono font-semibold uppercase tracking-wider text-ink-muted">
+          Distribusi Skor
+        </span>
+        <span class="text-ink-muted tabular-nums">
+          Total {{ summary.community_review_count }} penilaian
+        </span>
+      </div>
+
+      <div class="grid grid-cols-10 items-end gap-1.5 sm:gap-2.5">
+        <div
+          v-for="scoreVal in [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]"
+          :key="scoreVal"
+          class="group flex flex-col items-center tabular-nums"
+          :title="`Skor ${scoreVal}/10: ${summary.distribution?.[String(scoreVal)] || 0} ulasan (${Math.round(((summary.distribution?.[String(scoreVal)] || 0) / Math.max(1, summary.community_review_count)) * 100)}%)`"
+        >
+          <!-- Angka jumlah ulasan di atas batang (jelas bila > 0, redup saat 0) -->
+          <span
+            class="mb-1.5 font-mono text-[10px] transition-colors"
+            :class="
+              (summary.distribution?.[String(scoreVal)] || 0) > 0
+                ? 'font-semibold text-amber-300'
+                : 'text-stone-600 group-hover:text-stone-400'
+            "
+          >
+            {{ summary.distribution?.[String(scoreVal)] || 0 }}
+          </span>
+
+          <!-- Batang vertikal ramping di atas garis dasar -->
+          <div class="flex h-16 w-full items-end justify-center border-b border-white/10 pb-1">
+            <div
+              class="w-2.5 rounded-t-full transition-[height,opacity] duration-500 sm:w-3.5"
+              :class="
+                (summary.distribution?.[String(scoreVal)] || 0) > 0
+                  ? 'bg-gradient-to-t from-crimson to-ambercine opacity-95 group-hover:opacity-100'
+                  : 'bg-white/10'
+              "
+              :style="{
+                height:
+                  (summary.distribution?.[String(scoreVal)] || 0) > 0
+                    ? `${Math.max(18, Math.round(((summary.distribution?.[String(scoreVal)] || 0) / maxDistCount) * 100))}%`
+                    : '3px',
+              }"
+            />
+          </div>
+
+          <!-- Label nilai 10..1 -->
+          <span
+            class="mt-1.5 font-mono text-[11px] transition-colors"
+            :class="
+              (summary.distribution?.[String(scoreVal)] || 0) > 0
+                ? 'font-bold text-ink-heading'
+                : 'text-ink-muted group-hover:text-ink-body'
+            "
+          >
+            {{ scoreVal }}
+          </span>
         </div>
-        <span class="font-mono font-semibold text-ink-heading">{{ scoreVal }}</span>
-        <span class="text-[10px] text-ink-muted">{{ summary.distribution?.[String(scoreVal)] || 0 }}</span>
       </div>
     </div>
 

@@ -42,10 +42,18 @@ database.bioskop.schema   = public
 database.bioskop.charset  = utf8
 
 #--------------------------------------------------------------------
-# CINEMA EXTERNAL REST API (Target Produksi — Partner Satria)
-# Isi dengan base URL REST API buatan Satria jika sudah tersedia.
+# CINEMA EXTERNAL REST API (Target Produksi — Partner Satria / NontonYuk)
+# Isi dengan base URL REST API NontonYuk (khusus film anime otomatis disaring).
 #--------------------------------------------------------------------
-cinema.api.baseURL = ''
+cinema.api.baseURL = 'https://nontonyuk-laravel.onrender.com/api'
+
+#--------------------------------------------------------------------
+# SOUNDTRACK EXTERNAL REST API (Partner BelakangLayar — Khusus Anime)
+#--------------------------------------------------------------------
+soundtrack.api.baseURL = 'https://api-belakanglayar.vulnera.web.id'
+# Opsional: kredensial akun layanan jika ingin mengaktifkan proxy audio preview terproteksi
+# soundtrack.api.identifier = ''
+# soundtrack.api.password   = ''
 
 #--------------------------------------------------------------------
 # AUTENTIKASI JWT & CORS
