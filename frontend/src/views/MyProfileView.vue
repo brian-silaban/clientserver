@@ -706,9 +706,9 @@ onMounted(loadAll);
           </form>
         </section>
 
-        <!-- Maskot AniCine Pose Rahasia di Samping Form Kata Sandi -->
+        <!-- Maskot AniCine Pose Rahasia di Samping Form Kata Sandi (dipisah dari mask-image agar mulus di Firefox) -->
         <div
-          class="pointer-events-none hidden select-none items-end justify-center md:col-span-5 md:flex lg:col-span-5"
+          class="mascot-float pointer-events-none hidden select-none items-end justify-center md:col-span-5 md:flex lg:col-span-5"
           aria-hidden="true"
         >
           <picture>
@@ -721,7 +721,7 @@ onMounted(loadAll);
               loading="lazy"
               decoding="async"
               draggable="false"
-              class="mascot-fade-mask mascot-float h-[340px] w-auto object-contain lg:h-[385px]"
+              class="mascot-fade-mask h-[340px] w-auto object-contain lg:h-[385px]"
             />
           </picture>
         </div>

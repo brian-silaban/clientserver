@@ -32,8 +32,9 @@ onBeforeUnmount(() => {
     :class="{ 'is-paused': isTabHidden }"
     aria-hidden="true"
   >
-    <!-- Pasangan Karakter Chibi yang Berlari Kejar-kejaran (GPU transform-only, ringan) -->
-    <div class="chibi-parade absolute bottom-1 left-0 flex items-end gap-5">
+    <!-- Pasangan Karakter Chibi yang Berlari Kejar-kejaran (100% OMTA GPU Firefox & Chrome) -->
+    <div class="chibi-parade absolute bottom-1 -left-[135px] right-0 flex items-end">
+      <div class="flex shrink-0 items-end gap-5">
       <!-- Pengejar: Chibi Titan Mungil -->
       <div class="relative flex items-end">
         <span class="dust-puff dust-puff-1" />
@@ -80,41 +81,32 @@ onBeforeUnmount(() => {
           </picture>
         </span>
       </div>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .chibi-track {
-  container-type: inline-size;
   contain: layout style paint;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 10%,
-    black 90%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 10%,
-    black 90%,
-    transparent 100%
-  );
 }
 
 .chibi-parade {
   will-change: transform;
+  backface-visibility: hidden;
   animation: chibi-chase-across 11s linear infinite;
 }
 
 .runner-bob {
+  will-change: transform;
+  backface-visibility: hidden;
   transform-origin: bottom center;
   animation: runner-stride 0.42s ease-in-out infinite;
 }
 
 .titan-bob {
+  will-change: transform;
+  backface-visibility: hidden;
   transform-origin: bottom center;
   animation: titan-stomp 0.52s ease-in-out infinite;
 }
@@ -125,6 +117,7 @@ onBeforeUnmount(() => {
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.28);
   pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .dust-puff-1 {
@@ -159,10 +152,10 @@ onBeforeUnmount(() => {
 
 @keyframes chibi-chase-across {
   0% {
-    transform: translate3d(-140px, 0, 0);
+    transform: translate3d(0%, 0, 0);
   }
   100% {
-    transform: translate3d(calc(100cqw + 40px), 0, 0);
+    transform: translate3d(100%, 0, 0);
   }
 }
 

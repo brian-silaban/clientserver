@@ -37,9 +37,9 @@ defineProps({
 
     <!-- Panggung Utama: Maskot AniCine Kiri + Kartu Form Tengah -->
     <div class="relative mx-auto w-full" :class="cardWidthClass">
-      <!-- Maskot Resmi AniCine di Sisi Kiri -->
+      <!-- Maskot Resmi AniCine di Sisi Kiri (Animasi dipisah dari mask-image agar 60fps mulus di Firefox) -->
       <div
-        class="pointer-events-none absolute -left-[250px] bottom-0 z-0 hidden select-none lg:block xl:-left-[290px]"
+        class="mascot-float pointer-events-none absolute -left-[250px] bottom-0 z-0 hidden select-none lg:block xl:-left-[290px]"
         aria-hidden="true"
       >
         <picture>
@@ -51,7 +51,7 @@ defineProps({
             height="640"
             decoding="async"
             draggable="false"
-            class="auth-char-mask mascot-float h-[360px] w-auto object-contain xl:h-[410px]"
+            class="auth-char-mask h-[360px] w-auto object-contain xl:h-[410px]"
           />
         </picture>
       </div>

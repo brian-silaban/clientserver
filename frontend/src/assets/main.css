@@ -154,18 +154,20 @@
   }
 }
 
-/* Gerakan bernapas halus untuk maskot AniCine (Login, Register, Keamanan Sandi) */
+/* Gerakan bernapas halus untuk maskot AniCine (optimasi anti-pixel-snapping di Firefox) */
 .mascot-float {
+  will-change: transform;
+  backface-visibility: hidden;
   animation: mascot-breathe 4.6s ease-in-out infinite;
 }
 
 @keyframes mascot-breathe {
   0%,
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) rotate(0.01deg);
   }
   50% {
-    transform: translate3d(0, -6px, 0);
+    transform: translate3d(0, -6px, 0) rotate(0.03deg);
   }
 }
 

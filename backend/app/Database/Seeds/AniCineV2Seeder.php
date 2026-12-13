@@ -9,7 +9,7 @@ use CodeIgniter\CLI\CLI;
  *
  * Mengisi data operasional secara idempoten selaras dengan kondisi database aktif
  * tanpa menyentuh `db_bioskop` milik partner:
- * 1. Akun demo Admin (`admin@anicine.local`, profil & avatar bawaan, Lv. 6 Supreme Being)
+ * 1. Akun demo Admin (`adminsuper@anicine.id`, profil & avatar bawaan, Lv. 6 Supreme Being)
  *    dan Member (`user@anicine.local`) dengan hash BCRYPT.
  * 2. Pemetaan dinamis awal 5 anime layar lebar pada `anitrack.anime_cinema_map`
  *    (variasi status `NOW_SHOWING` & `UPCOMING`).
@@ -47,7 +47,7 @@ class AniCineV2Seeder extends BasePostgresSeeder
 
         $adminUserId = $this->seedDemoAccount(
             'Admin',
-            'admin@anicine.local',
+            'adminsuper@anicine.id',
             'Admin#AniCine2026',
             'admin',
             'Male',
@@ -95,7 +95,7 @@ class AniCineV2Seeder extends BasePostgresSeeder
         $this->db->transComplete();
 
         if (is_cli() && ! $this->silent) {
-            CLI::write("  - Akun Admin demo  : admin@anicine.local / Admin#AniCine2026 (user_id: {$adminUserId})", 'green');
+            CLI::write("  - Akun Admin demo  : adminsuper@anicine.id / Admin#AniCine2026 (user_id: {$adminUserId})", 'green');
             CLI::write("  - Akun Member demo : user@anicine.local / User#AniCine2026 (user_id: {$memberUserId})", 'green');
             CLI::write('  - Pemetaan anime_cinema_map, watchlist, tautan legal, & XP selesai disinkronkan.', 'green');
         }
