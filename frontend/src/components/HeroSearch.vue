@@ -86,7 +86,7 @@ function goToGenre(genreId) {
           height="756"
           fetchpriority="high"
           decoding="async"
-          class="h-full w-full scale-[1.02] object-cover object-center opacity-50"
+          class="hero-ken-burns h-full w-full object-cover object-center opacity-50"
         />
       </picture>
       <!-- Scrim Radial & Vertikal Halus agar Teks Putih Tetap Sangat Tajam -->
@@ -100,23 +100,33 @@ function goToGenre(genreId) {
 
     <div class="relative mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 sm:py-20 lg:px-8 lg:py-24">
       <!-- Eyebrow Tipografi Editorial -->
-      <p class="font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-stone-300/90 drop-shadow-sm">
+      <p
+        class="hero-stagger font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-stone-300/90 drop-shadow-sm"
+        style="--hero-i: 0"
+      >
         Arsip Anime &middot; Ulasan Komunitas &middot; Bioskop Medan
       </p>
 
       <!-- Judul Utama Ringkas & Terpusat -->
-      <h1 class="mx-auto mt-4 max-w-3xl font-display text-3xl font-bold tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.65)] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]">
+      <h1
+        class="hero-stagger mx-auto mt-4 max-w-3xl font-display text-3xl font-bold tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.65)] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]"
+        style="--hero-i: 1"
+      >
         Temukan Anime Favorit &amp; Jadwal Layar Lebar Medan
       </h1>
 
       <!-- Subjudul 1-2 Baris Bersih -->
-      <p class="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-stone-200/90 drop-shadow-sm sm:text-base">
+      <p
+        class="hero-stagger mx-auto mt-4 max-w-xl text-sm leading-relaxed text-stone-200/90 drop-shadow-sm sm:text-base"
+        style="--hero-i: 2"
+      >
         Sinopsis Bahasa Indonesia, trailer resmi, tautan tonton legal, hingga jadwal bioskop Kota Medan dalam satu tempat.
       </p>
 
       <!-- Bilah Pencarian Utama Besar di Tengah -->
       <form
-        class="mx-auto mt-8 max-w-2xl"
+        class="hero-stagger mx-auto mt-8 max-w-2xl"
+        style="--hero-i: 3"
         @submit.prevent="submitQuickSearch"
       >
         <div
@@ -144,14 +154,15 @@ function goToGenre(genreId) {
       <!-- Chip Filter Genre Cepat -->
       <div
         v-if="quickGenres.length > 0"
-        class="mt-5 flex flex-wrap items-center justify-center gap-2"
+        class="hero-stagger mt-5 flex flex-wrap items-center justify-center gap-2"
+        style="--hero-i: 4"
       >
         <span class="mr-1 text-xs text-stone-300/80">Populer:</span>
         <button
           v-for="genre in quickGenres"
           :key="genre.genre_id"
           type="button"
-          class="rounded-full border border-white/15 bg-charcoal/85 px-3.5 py-1.5 text-xs font-medium text-stone-200 transition-colors hover:border-white/35 hover:bg-charcoal hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+          class="rounded-full border border-white/15 bg-charcoal/85 px-3.5 py-1.5 text-xs font-medium text-stone-200 transition-[transform,border-color,background-color,color] duration-150 hover:-translate-y-0.5 hover:border-crimson/70 hover:bg-charcoal hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
           @click="goToGenre(genre.genre_id)"
         >
           {{ genre.genre_name }}

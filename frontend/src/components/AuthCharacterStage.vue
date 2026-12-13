@@ -51,7 +51,7 @@ defineProps({
             height="640"
             decoding="async"
             draggable="false"
-            class="auth-char-mask h-[360px] w-auto object-contain xl:h-[410px]"
+            class="auth-char-mask mascot-float h-[360px] w-auto object-contain xl:h-[410px]"
           />
         </picture>
       </div>

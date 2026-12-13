@@ -151,6 +151,20 @@ class SoundtrackService
     }
 
     /**
+     * Mendekode entitas HTML (seperti `&#039;`, `&amp;`, `&quot;`) agar teks judul lagu tampil bersih.
+     */
+    protected function decodeText(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim($decoded);
+    }
+
+    /**
      * Menormalisasi satu entri track soundtrack anime menjadi struktur seragam dan aman.
      *
      * @param array<string, mixed> $track
@@ -189,23 +203,23 @@ class SoundtrackService
             'track_id'         => (int) ($track['track_id'] ?? 0),
             'work_id'          => (int) ($track['work_id'] ?? ($workFallback['work_id'] ?? 0)),
             'slug'             => (string) ($track['slug'] ?? ''),
-            'track_title'      => (string) ($track['track_title'] ?? ''),
+            'track_title'      => (string) $this->decodeText((string) ($track['track_title'] ?? '')),
             'usage_type'       => strtoupper((string) ($track['usage_type'] ?? 'OST_TRACK')),
             'sequence_number'  => isset($track['sequence_number']) && $track['sequence_number'] !== null ? (int) $track['sequence_number'] : null,
-            'album_name'       => $track['album_name'] ?? null,
+            'album_name'       => $this->decodeText(isset($track['album_name']) ? (string) $track['album_name'] : null),
             'duration_ms'      => isset($track['duration_ms']) && $track['duration_ms'] !== null ? (int) $track['duration_ms'] : null,
             'cover_image_url'  => $track['cover_image_url'] ?? ($track['poster_url'] ?? ($workFallback['poster_url'] ?? null)),
-            'description'      => $track['description'] ?? null,
-            'episode_context'  => $track['episode_context'] ?? null,
+            'description'      => $this->decodeText(isset($track['description']) ? (string) $track['description'] : null),
+            'episode_context'  => $this->decodeText(isset($track['episode_context']) ? (string) $track['episode_context'] : null),
             'scene_timestamp'  => $track['scene_timestamp'] ?? null,
-            'scene_context'    => $track['scene_context'] ?? null,
+            'scene_context'    => $this->decodeText(isset($track['scene_context']) ? (string) $track['scene_context'] : null),
             'is_audio_gated'   => (bool) ($track['is_audio_gated'] ?? true),
             'has_full_audio'   => (bool) ($track['has_full_audio'] ?? false),
             'source_name'      => $track['source_name'] ?? 'BelakangLayar API',
-            'artists_credits'  => $track['artists_credits'] ?? null,
+            'artists_credits'  => $this->decodeText(isset($track['artists_credits']) ? (string) $track['artists_credits'] : null),
             'artists'          => $artists,
             'media_type'       => 'ANIME',
-            'media_title'      => (string) ($track['media_title'] ?? ($workFallback['title'] ?? '')),
+            'media_title'      => (string) $this->decodeText((string) ($track['media_title'] ?? ($workFallback['title'] ?? ''))),
             'release_year'     => isset($track['release_year']) ? (int) $track['release_year'] : (isset($workFallback['release_year']) ? (int) $workFallback['release_year'] : null),
             'poster_url'       => $track['poster_url'] ?? ($workFallback['poster_url'] ?? null),
             'partner_source'   => $partnerSource,
@@ -667,7 +681,7 @@ class SoundtrackService
                     'episode_number'      => isset($scene['episode_number']) && $scene['episode_number'] !== null ? (int) $scene['episode_number'] : null,
                     'timestamp_start_sec' => $scene['timestamp_start_sec'] ?? null,
                     'timestamp_end_sec'   => $scene['timestamp_end_sec'] ?? null,
-                    'scene_description'   => (string) ($scene['scene_description'] ?? ''),
+                    'scene_description'   => (string) $this->decodeText((string) ($scene['scene_description'] ?? '')),
                 ];
             }
         }

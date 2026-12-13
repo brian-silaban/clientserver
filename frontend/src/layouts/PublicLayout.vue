@@ -49,8 +49,20 @@ const isCatalogActive = computed(() => route.name === 'anime-catalog' || route.n
 const isCinemaActive = computed(() => route.name === 'cinema-schedule');
 const isSoundtrackActive = computed(() => route.name === 'soundtrack-catalog');
 
+let scrollRafId = null;
+
 function handleScroll() {
-  isScrolled.value = window.scrollY >= 24;
+  if (scrollRafId !== null) return;
+  scrollRafId = window.requestAnimationFrame(() => {
+    const y = window.scrollY;
+    // Histeresis mencegah navbar berkedip di ambang batas scroll
+    if (!isScrolled.value && y >= 36) {
+      isScrolled.value = true;
+    } else if (isScrolled.value && y <= 12) {
+      isScrolled.value = false;
+    }
+    scrollRafId = null;
+  });
 }
 
 function closeDropdowns() {
@@ -112,6 +124,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if (scrollRafId !== null) {
+    window.cancelAnimationFrame(scrollRafId);
+  }
   window.removeEventListener('scroll', handleScroll);
   document.removeEventListener('mousedown', handleOutsideClick);
   document.removeEventListener('keydown', handleKeydown);
@@ -122,25 +137,26 @@ onBeforeUnmount(() => {
   <div class="flex min-h-screen flex-col bg-charcoal text-ink-body">
     <SeasonalSnowfall v-if="isFestive" />
 
-    <!-- Navigasi Mengambang Ringan (Tanpa backdrop-blur-xl berat agar scroll 60fps halus) -->
-    <header
-      ref="navHeaderRef"
-      class="sticky top-0 z-40 transition-[padding] duration-200"
-      :class="isScrolled ? 'px-3 pt-2.5 sm:px-6' : 'px-0 pt-0'"
-    >
+    <!-- Navigasi GPU-Only (Tinggi & lebar konten tetap, hanya transisi opacity & transform agar 60fps mulus) -->
+    <header ref="navHeaderRef" class="sticky top-0 z-40 h-16">
+      <!-- Lapisan Latar Penuh (Saat di Paling Atas) -->
       <div
-        class="relative mx-auto transition-[max-width,border-radius,box-shadow,background-color] duration-200"
-        :class="
-          isScrolled
-            ? 'max-w-6xl rounded-full border border-white/15 bg-charcoal/95 px-4 shadow-xl shadow-black/40 backdrop-blur-sm sm:px-6'
-            : 'max-w-full border-b border-white/10 bg-charcoal/95 px-4 sm:px-6 lg:px-8'
-        "
+        class="pointer-events-none absolute inset-0 border-b border-white/10 bg-charcoal transition-opacity duration-200 ease-out"
+        :class="isScrolled ? 'opacity-0' : 'opacity-100'"
+        aria-hidden="true"
       >
-        <NavbarFestiveLights v-if="isFestive && !isScrolled" />
-        <div
-          class="mx-auto flex items-center justify-between gap-4 transition-[height] duration-200"
-          :class="isScrolled ? 'h-14' : 'h-16 max-w-7xl'"
-        >
+        <NavbarFestiveLights v-if="isFestive" />
+      </div>
+
+      <!-- Lapisan Kapsul Mengambang (Saat Di-scroll — murni GPU transform + opacity, tanpa reflow/blur) -->
+      <div
+        class="pointer-events-none absolute inset-x-3 top-2 bottom-1 mx-auto max-w-7xl rounded-full border border-white/15 bg-[#16181d] shadow-xl shadow-black/50 transition-[opacity,transform] duration-200 ease-out sm:inset-x-6"
+        :class="isScrolled ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-1.5 scale-[0.985] opacity-0'"
+        aria-hidden="true"
+      />
+
+      <!-- Konten Navigasi (Dimensi Statis agar Chibi & Teks Tidak Pernah Reflow/Patah-patah) -->
+      <div class="relative z-10 mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
           <!-- Kiri: Brand + Menu Utama Langsung (Tanpa Dropdown Lainnya) -->
           <div class="flex items-center gap-5 lg:gap-7">
             <RouterLink
@@ -219,7 +235,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Tengah: Animasi Karakter Chibi Lari Kejar-kejaran di Ruang Kosong Navbar -->
-          <NavbarChibiChase :is-scrolled="isScrolled" :festive="isFestive" />
+          <NavbarChibiChase :festive="isFestive" />
 
           <!-- Kanan: Ikon Pencarian + Kapsul Dropdown Akun -->
           <div class="hidden items-center gap-2.5 md:flex">
@@ -360,7 +376,6 @@ onBeforeUnmount(() => {
               <Menu v-else class="h-4 w-4" :stroke-width="1.75" />
             </button>
           </div>
-        </div>
       </div>
 
       <!-- Drawer Mobile -->

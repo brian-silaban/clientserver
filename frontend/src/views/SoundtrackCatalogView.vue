@@ -204,9 +204,10 @@ onMounted(() => {
     <div v-else>
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <article
-          v-for="track in items"
+          v-for="(track, idx) in items"
           :key="track.track_id"
-          class="group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-charcoal-elevated p-4 transition-colors hover:border-crimson/60"
+          class="card-lift stagger-card group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-charcoal-elevated p-4"
+          :style="{ '--stagger-i': Math.min(idx, 8) }"
         >
           <div class="flex items-start gap-3.5">
             <!-- Cover Album / Poster -->

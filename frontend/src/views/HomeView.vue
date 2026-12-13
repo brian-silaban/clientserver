@@ -120,9 +120,10 @@ onMounted(loadHomeData);
 
           <div v-else class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             <article
-              v-for="item in nowShowingList"
+              v-for="(item, idx) in nowShowingList"
               :key="item.anime_id"
-              class="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated transition-colors hover:border-crimson/70"
+              class="card-lift stagger-card group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated"
+              :style="{ '--stagger-i': Math.min(idx, 6) }"
             >
               <RouterLink :to="`/anime/${item.anime_id}`" class="relative block aspect-[2/3] overflow-hidden bg-black">
                 <img
@@ -247,7 +248,7 @@ onMounted(loadHomeData);
           v-for="item in upcomingList"
           :key="item.anime_id"
           :to="`/anime/${item.anime_id}`"
-          class="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated transition-colors duration-200 hover:border-ambercine/60 hover:shadow-md"
+          class="card-lift group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated hover:!border-ambercine/60"
         >
           <div>
             <div class="relative aspect-[2/3] overflow-hidden bg-charcoal">

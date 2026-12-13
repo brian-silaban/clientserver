@@ -415,7 +415,14 @@ onMounted(() => {
     <!-- Grid Poster Katalog -->
     <div v-else class="mt-6">
       <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        <AnimeCard v-for="anime in items" :key="anime.anime_id" :anime="anime" />
+        <div
+          v-for="(anime, idx) in items"
+          :key="anime.anime_id"
+          class="stagger-card h-full"
+          :style="{ '--stagger-i': Math.min(idx, 9) }"
+        >
+          <AnimeCard :anime="anime" />
+        </div>
       </div>
 
       <!-- Paginasi Bernomor -->

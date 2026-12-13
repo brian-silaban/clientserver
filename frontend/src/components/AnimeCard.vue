@@ -14,7 +14,7 @@ defineProps({
 <template>
   <RouterLink
     :to="`/anime/${anime.anime_id}`"
-    class="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated transition-colors hover:border-white/20 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+    class="card-lift group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
   >
     <!-- Poster Rasio 2:3 dengan Gradient Scrim -->
     <div class="relative aspect-[2/3] w-full overflow-hidden bg-charcoal">
@@ -83,7 +83,7 @@ defineProps({
         <span>
           {{ anime.duration_min ? `${anime.duration_min} mnt` : anime.episodes ? `${anime.episodes} eps` : 'Info' }}
         </span>
-        <span class="font-semibold text-crimson">Lihat Detail</span>
+        <span class="inline-flex items-center gap-0.5 font-semibold text-crimson transition-transform duration-150 group-hover:translate-x-0.5">Lihat Detail &rarr;</span>
       </div>
     </div>
   </RouterLink>

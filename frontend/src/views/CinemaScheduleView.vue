@@ -8,21 +8,17 @@ import {
   MapPin,
   Search,
   Building2,
-  Calendar,
-  ExternalLink,
 } from 'lucide-vue-next';
 import { http } from '@/api/http';
 import ShowtimeTicketGroup from '@/components/ShowtimeTicketGroup.vue';
 import {
   POSTER_FALLBACK_SVG,
-  formatDateId,
   formatRupiah,
   getScreeningBadge,
   onPosterError,
 } from '@/utils/formatters';
 
 const movies = ref([]);
-const partnerAnimeMovies = ref([]);
 const studios = ref([]);
 const statusFilter = ref('ALL');
 const venueQuery = ref('');
@@ -51,22 +47,6 @@ const filteredMovies = computed(() => {
     .filter(Boolean);
 });
 
-const filteredPartnerAnime = computed(() => {
-  const q = venueQuery.value.trim().toLowerCase();
-  return partnerAnimeMovies.value.filter((item) => {
-    if (!q) return true;
-    const haystack = [
-      item.title,
-      item.original_title,
-      Array.isArray(item.genre_names) ? item.genre_names.join(' ') : item.genres,
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(q);
-  });
-});
-
 const groupedMedanCinemas = computed(() => {
   const map = new Map();
   for (const st of studios.value) {
@@ -88,13 +68,11 @@ async function loadTheatrical() {
   loading.value = true;
   errorMsg.value = '';
   try {
-    const [theatricalRes, partnerMoviesRes, studiosRes] = await Promise.all([
+    const [theatricalRes, studiosRes] = await Promise.all([
       http.get('/anime/theatrical'),
-      http.get('/cinema/movies?anime_only=1').catch(() => ({ data: [] })),
       http.get('/cinema/studios').catch(() => ({ data: [] })),
     ]);
     movies.value = theatricalRes.data || [];
-    partnerAnimeMovies.value = partnerMoviesRes.data || [];
     studios.value = studiosRes.data || [];
   } catch (err) {
     errorMsg.value = err.message || 'Gagal memuat jadwal anime bioskop Medan.';
@@ -178,19 +156,20 @@ onMounted(loadTheatrical);
 
       <div v-else class="space-y-6">
         <section
-          v-for="movie in filteredMovies"
+          v-for="(movie, idx) in filteredMovies"
           :key="movie.anime_id"
-          class="grid gap-6 rounded-2xl border border-white/10 bg-charcoal-elevated p-5 sm:p-6 lg:grid-cols-12"
+          class="stagger-card grid gap-6 rounded-2xl border border-white/10 bg-charcoal-elevated p-5 transition-[border-color,transform] duration-200 hover:border-white/20 sm:p-6 lg:grid-cols-12"
+          :style="{ '--stagger-i': Math.min(idx, 6) }"
         >
           <!-- Info Film Anime -->
           <div class="flex flex-col gap-5 sm:flex-row lg:col-span-5">
-            <RouterLink :to="`/anime/${movie.anime_id}`" class="shrink-0 self-center sm:self-start">
+            <RouterLink :to="`/anime/${movie.anime_id}`" class="group shrink-0 self-center overflow-hidden rounded-xl sm:self-start">
               <img
                 :src="movie.image_url || POSTER_FALLBACK_SVG"
                 :alt="`Poster ${movie.title}`"
                 loading="lazy"
                 decoding="async"
-                class="aspect-[2/3] w-36 rounded-xl object-cover shadow-sm"
+                class="aspect-[2/3] w-36 rounded-xl object-cover shadow-sm transition-transform duration-300 ease-out group-hover:scale-105"
                 @error="onPosterError"
               />
             </RouterLink>
@@ -209,7 +188,7 @@ onMounted(loadTheatrical);
               </div>
 
               <RouterLink :to="`/anime/${movie.anime_id}`">
-                <h2 class="mt-2 font-display text-2xl font-bold text-ink-heading hover:text-crimson">
+                <h2 class="mt-2 font-display text-2xl font-bold text-ink-heading transition-colors hover:text-crimson">
                   {{ movie.title }}
                 </h2>
               </RouterLink>
@@ -248,96 +227,8 @@ onMounted(loadTheatrical);
         </section>
       </div>
 
-      <!-- Seksi 2: Katalog Film Anime Live dari API Bioskop NontonYuk (Khusus Anime) -->
-      <section v-if="partnerAnimeMovies.length > 0" class="border-t border-white/10 pt-10">
-        <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p class="font-mono text-xs font-semibold uppercase tracking-wider text-ambercine">
-              Film Anime di Bioskop · Kota Medan
-            </p>
-            <h2 class="mt-1 font-display text-2xl font-bold text-ink-heading">
-              Daftar Film Anime Bioskop
-            </h2>
-            <p class="mt-1 text-xs text-ink-muted">
-              Daftar judul film anime yang terdaftar di jaringan bioskop Kota Medan.
-            </p>
-          </div>
-          <span class="font-mono text-xs text-ink-muted tabular-nums">
-            {{ filteredPartnerAnime.length }} film anime terdeteksi
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <article
-            v-for="item in filteredPartnerAnime"
-            :key="item.movie_id"
-            class="flex h-full gap-4 rounded-2xl border border-white/10 bg-charcoal-elevated p-4 transition-colors hover:border-crimson/50"
-          >
-            <img
-              :src="item.poster_url || POSTER_FALLBACK_SVG"
-              :alt="`Poster ${item.title}`"
-              loading="lazy"
-              decoding="async"
-              class="aspect-[2/3] w-24 shrink-0 rounded-xl bg-charcoal object-cover"
-              @error="onPosterError"
-            />
-
-            <div class="flex min-w-0 flex-1 flex-col justify-between">
-              <div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span
-                    class="rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                    :class="getScreeningBadge(item.screening_status).className"
-                  >
-                    {{ item.showtime_count > 0 ? `${item.showtime_count} Jadwal Aktif` : 'Bioskop Medan' }}
-                  </span>
-                  <span v-if="item.age_rating" class="rounded border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
-                    {{ item.age_rating }}
-                  </span>
-                </div>
-
-                <h3 class="mt-1.5 line-clamp-2 font-display text-base font-bold leading-snug text-ink-heading">
-                  {{ item.title }}
-                </h3>
-
-                <div class="mt-1.5 flex flex-wrap items-center gap-2.5 text-[11px] text-ink-muted tabular-nums">
-                  <span v-if="item.vote_average" class="inline-flex items-center gap-1 font-semibold text-ambercine">
-                    <Star class="h-3 w-3 fill-ambercine" :stroke-width="1.75" />
-                    {{ Number(item.vote_average).toFixed(1) }}
-                  </span>
-                  <span v-if="item.duration_minutes" class="inline-flex items-center gap-1">
-                    <Clock class="h-3 w-3" :stroke-width="1.75" />
-                    {{ item.duration_minutes }} mnt
-                  </span>
-                  <span v-if="item.release_date" class="inline-flex items-center gap-1">
-                    <Calendar class="h-3 w-3" :stroke-width="1.75" />
-                    {{ formatDateId(item.release_date) }}
-                  </span>
-                </div>
-
-                <p v-if="item.genre_names && item.genre_names.length > 0" class="mt-1.5 line-clamp-1 text-[11px] text-ink-muted">
-                  {{ item.genre_names.join(', ') }}
-                </p>
-              </div>
-
-              <div class="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-xs">
-                <span class="font-mono text-[10px] text-ink-muted tabular-nums">ID #{{ item.movie_id }}</span>
-                <RouterLink
-                  v-if="item.matched_anime_id"
-                  :to="`/anime/${item.matched_anime_id}`"
-                  class="inline-flex items-center gap-1 font-semibold text-rose-400 hover:text-rose-300"
-                >
-                  Detail di AniCine
-                  <ExternalLink class="h-3 w-3" :stroke-width="1.75" />
-                </RouterLink>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- Seksi 3: Lokasi & Studio Bioskop Kota Medan (Live NontonYuk) -->
-      <section v-if="groupedMedanCinemas.length > 0" class="border-t border-white/10 pt-10">
+      <!-- Seksi 2: Lokasi & Studio Bioskop Kota Medan -->
+      <section v-if="groupedMedanCinemas.length > 0" v-reveal class="border-t border-white/10 pt-10">
         <div class="mb-5">
           <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
             Lokasi Bioskop · Kota Medan
@@ -351,7 +242,7 @@ onMounted(loadTheatrical);
           <article
             v-for="venue in groupedMedanCinemas"
             :key="venue.cinemaName"
-            class="rounded-2xl border border-white/10 bg-charcoal-elevated p-5"
+            class="card-lift rounded-2xl border border-white/10 bg-charcoal-elevated p-5"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2">

@@ -675,7 +675,7 @@ onMounted(loadAll);
               loading="lazy"
               decoding="async"
               draggable="false"
-              class="mascot-fade-mask h-[340px] w-auto object-contain lg:h-[385px]"
+              class="mascot-fade-mask mascot-float h-[340px] w-auto object-contain lg:h-[385px]"
             />
           </picture>
         </div>

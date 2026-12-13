@@ -311,7 +311,7 @@ onMounted(loadDetail);
           </div>
 
           <!-- Tab 1: Sinopsis Bahasa Indonesia, Trailer Resmi, & Watchlist -->
-          <div v-show="activeTab === 'overview'" class="space-y-6">
+          <div v-if="activeTab === 'overview'" class="tab-panel-in space-y-6">
             <section class="ticket-card p-5 sm:p-6">
               <h2 class="font-display text-lg font-bold text-ink-heading">Sinopsis Cerita</h2>
               <p class="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-ink-body">
@@ -412,12 +412,12 @@ onMounted(loadDetail);
           </div>
 
           <!-- Tab 2: Karakter & Pengisi Suara -->
-          <div v-show="activeTab === 'characters'">
+          <div v-if="activeTab === 'characters'" class="tab-panel-in">
             <AnimeCharactersGrid :characters="anime.characters || []" />
           </div>
 
           <!-- Tab 3: Soundtrack Anime (API BelakangLayar Khusus Anime) -->
-          <div v-show="activeTab === 'soundtrack'">
+          <div v-show="activeTab === 'soundtrack'" :class="{ 'tab-panel-in': activeTab === 'soundtrack' }">
             <AnimeSoundtrackSection
               :anime-id="anime.anime_id"
               @loaded="soundtrackCount = $event"
@@ -425,7 +425,7 @@ onMounted(loadDetail);
           </div>
 
           <!-- Tab 4: Rating & Ulasan Komunitas -->
-          <div v-show="activeTab === 'reviews'">
+          <div v-show="activeTab === 'reviews'" :class="{ 'tab-panel-in': activeTab === 'reviews' }">
             <AnimeReviewSection
               :anime-id="anime.anime_id"
               @summary-updated="handleSummaryUpdated"

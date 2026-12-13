@@ -15,7 +15,7 @@ function createSeededRandom(seed) {
 
 const nextRand = createSeededRandom(20261225);
 
-const snowflakes = Array.from({ length: 30 }, (_, index) => {
+const snowflakes = Array.from({ length: 20 }, (_, index) => {
   const sizePx = (2 + nextRand() * 3).toFixed(1);
   const durationSec = (9 + nextRand() * 9).toFixed(2);
   const delaySec = (-nextRand() * 18).toFixed(2);
@@ -70,11 +70,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.seasonal-snow {
+  contain: strict;
+}
+
 .snowflake {
   position: absolute;
   top: -10px;
   border-radius: 9999px;
   background: #ffffff;
+  will-change: transform;
   animation: snow-fall linear infinite;
 }
 
@@ -93,7 +98,7 @@ onBeforeUnmount(() => {
 
 /* Kurangi jumlah salju di layar kecil agar tetap hemat daya */
 @media (max-width: 640px) {
-  .snowflake:nth-child(n + 19) {
+  .snowflake:nth-child(n + 13) {
     display: none;
   }
 }

@@ -3,11 +3,6 @@ import { ref, onMounted, onBeforeUnmount } from 'vue';
 import SantaHat from '@/components/seasonal/SantaHat.vue';
 
 defineProps({
-  /** Menyesuaikan tinggi karakter saat navbar berubah menjadi kapsul mengambang */
-  isScrolled: {
-    type: Boolean,
-    default: false,
-  },
   /** Menampilkan topi Santa pada kedua karakter chibi saat musim Natal */
   festive: {
     type: Boolean,
@@ -57,8 +52,7 @@ onBeforeUnmount(() => {
               height="200"
               decoding="async"
               draggable="false"
-              class="w-auto object-contain transition-[height] duration-200"
-              :class="isScrolled ? 'h-9' : 'h-11'"
+              class="h-10 w-auto object-contain"
             />
           </picture>
         </span>
@@ -81,8 +75,7 @@ onBeforeUnmount(() => {
               height="200"
               decoding="async"
               draggable="false"
-              class="w-auto object-contain transition-[height] duration-200"
-              :class="isScrolled ? 'h-9' : 'h-11'"
+              class="h-10 w-auto object-contain"
             />
           </picture>
         </span>
@@ -112,6 +105,7 @@ onBeforeUnmount(() => {
 }
 
 .chibi-parade {
+  will-change: transform;
   animation: chibi-chase-across 11s linear infinite;
 }
 

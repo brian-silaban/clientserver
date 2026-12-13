@@ -25,15 +25,15 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-crimson px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-crimson-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-crimson px-4 py-2.5 text-sm font-semibold text-white transition-[background-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:bg-crimson-hover hover:shadow-[0_6px_18px_rgba(190,18,60,0.32)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-stone-100 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-stone-100 transition-[background-color,border-color,transform] duration-150 hover:-translate-y-px hover:border-white/25 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-ghost-dark {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-stone-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ambercine active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-stone-100 transition-[background-color,border-color,transform] duration-150 hover:-translate-y-px hover:border-white/25 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ambercine active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .input-field {
@@ -55,28 +55,33 @@
   .ticket-card {
     @apply rounded-2xl border border-white/10 bg-charcoal-elevated;
   }
+
+  /* Efek hover kartu murni GPU transform + border agar terasa hidup & tetap 60fps */
+  .card-lift {
+    @apply transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:border-crimson/45 hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)];
+  }
 }
 
 /* ============================================================================
- * Animasi Halus & Editorial (Transisi Halaman, Modal, Scroll Reveal, Gelar)
+ * Animasi GPU-Only 60fps (Transisi Halaman, Modal, Scroll Reveal, Stagger, Maskot)
+ * Seluruh animasi hanya menggunakan `transform` & `opacity` agar bebas lag/reflow.
  * ============================================================================ */
 .page-fade-enter-active {
-  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-fade-leave-active {
-  transition: opacity 140ms ease, transform 140ms ease;
+  transition: opacity 80ms ease;
 }
 
 .page-fade-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translate3d(0, 6px, 0);
 }
 
 .page-fade-leave-to {
   opacity: 0;
-  transform: translateY(-4px);
 }
 
 .modal-fade-enter-active,
@@ -90,29 +95,109 @@
 }
 
 .dropdown-fade-enter-active {
-  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dropdown-fade-leave-active {
-  transition: opacity 110ms ease-in, transform 110ms ease-in;
+  transition: opacity 100ms ease-in, transform 100ms ease-in;
 }
 
 .dropdown-fade-enter-from,
 .dropdown-fade-leave-to {
   opacity: 0;
-  transform: translateY(-6px) scale(0.98);
+  transform: translate3d(0, -6px, 0) scale(0.97);
 }
 
 .reveal-item {
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reveal-item.reveal-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+}
+
+/* Kemunculan berurutan (stagger) ringan untuk grid kartu */
+.stagger-card {
+  animation: card-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-i, 0) * 28ms);
+}
+
+@keyframes card-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Transisi lembut saat berpindah tab konten */
+.tab-panel-in {
+  animation: tab-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tab-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Gerakan bernapas halus untuk maskot AniCine (Login, Register, Keamanan Sandi) */
+.mascot-float {
+  animation: mascot-breathe 4.6s ease-in-out infinite;
+}
+
+@keyframes mascot-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+/* Gerak latar belakang hero sinematik (Ken Burns lambat, murni GPU transform) */
+.hero-ken-burns {
+  animation: hero-drift 26s ease-in-out infinite alternate;
+}
+
+@keyframes hero-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.02);
+  }
+  100% {
+    transform: translate3d(0, -8px, 0) scale(1.07);
+  }
+}
+
+/* Kemunculan bertahap elemen teks & pencarian Hero */
+.hero-stagger {
+  animation: hero-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--hero-i, 0) * 65ms);
+}
+
+@keyframes hero-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 /* Kilau halus khusus untuk gelar tertinggi Lv. 6 Supreme Being */
@@ -150,6 +235,16 @@
   .dropdown-fade-leave-active,
   .reveal-item {
     transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .stagger-card,
+  .tab-panel-in,
+  .mascot-float,
+  .hero-ken-burns,
+  .hero-stagger {
+    animation: none !important;
     transform: none !important;
     opacity: 1 !important;
   }
