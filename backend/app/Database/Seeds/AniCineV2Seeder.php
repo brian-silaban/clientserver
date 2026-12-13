@@ -3,19 +3,25 @@
 namespace App\Database\Seeds;
 
 use CodeIgniter\CLI\CLI;
-use CodeIgniter\Database\Seeder;
 
 /**
- * Seeder Data Awal AniCine v2.0 (khusus db_anitrack — schema anitrack)
+ * Seeder Data Operasional AniCine v2.3 (khusus db_anitrack — schema anitrack)
  *
- * Mengisi data operasional v2.0 secara idempoten tanpa menyentuh db_bioskop milik partner:
- * 1. Akun demo Admin (`admin@anicine.local`) dan Member (`user@anicine.local`) dengan hash BCRYPT.
+ * Mengisi data operasional secara idempoten selaras dengan kondisi database aktif
+ * tanpa menyentuh `db_bioskop` milik partner:
+ * 1. Akun demo Admin (`admin@anicine.local`, profil & avatar bawaan, Lv. 6 Supreme Being)
+ *    dan Member (`user@anicine.local`) dengan hash BCRYPT.
  * 2. Pemetaan dinamis awal 5 anime layar lebar pada `anitrack.anime_cinema_map`
- *    (menggantikan array hardcode PHP, dengan variasi status `NOW_SHOWING` & `UPCOMING`).
- * 3. Contoh watchlist awal untuk akun Member demo agar view `v_user_stats` & `fn_user_status_summary`
- *    langsung memiliki data uji.
+ *    (variasi status `NOW_SHOWING` & `UPCOMING`).
+ * 3. Contoh watchlist awal (4 judul) untuk akun Member demo agar view `v_user_stats`,
+ *    `fn_user_status_summary`, dan perhitungan XP langsung akurat.
+ * 4. 16 tautan platform streaming legal resmi pada `anitrack.anime_streaming_link`.
+ * 5. Rekalkulasi otomatis XP/Level via `anitrack.fn_recalc_user_xp()` & sinkronisasi sequence.
+ *
+ * Catatan: Tabel `anitrack.anime_review` sengaja dibiarkan bersih (kosong) seperti pada
+ * database aktif produksi agar ulasan komunitas murni berasal dari kontribusi pengguna.
  */
-class AniCineV2Seeder extends Seeder
+class AniCineV2Seeder extends BasePostgresSeeder
 {
     /**
      * Grup koneksi target (default -> db_anitrack).
@@ -25,28 +31,30 @@ class AniCineV2Seeder extends Seeder
     protected $DBGroup = 'default';
 
     /**
-     * Menjalankan pengisian akun demo, pemetaan anime tayang, dan sample watchlist.
+     * Menjalankan pengisian akun demo, pemetaan anime tayang, watchlist, dan tautan legal.
      */
     public function run(): void
     {
         if (is_cli() && ! $this->silent) {
-            CLI::write('[AniCineV2Seeder] Mengisi data awal v2.0 pada db_anitrack...', 'yellow');
+            CLI::write('[AniCineV2Seeder] Mengisi data operasional v2.3 pada db_anitrack...', 'yellow');
         }
 
         $this->db->transException(true)->transStart();
 
-        // Set konteks audit agar perubahan dari seeder tercatat rapi sebagai 'seeder'
+        // Set konteks audit & RLS agar perubahan dari seeder tercatat rapi sebagai 'seeder'
         $this->db->query("SELECT set_config('app.user_id', 'seeder', true)");
         $this->db->query("SELECT set_config('app.user_role', 'admin', true)");
 
-        $adminUserId  = $this->seedDemoAccount(
-            'admin_anicine',
+        $adminUserId = $this->seedDemoAccount(
+            'Admin',
             'admin@anicine.local',
             'Admin#AniCine2026',
             'admin',
             'Male',
             'Medan, Sumatera Utara',
-            '2002-05-15'
+            '2006-06-06',
+            '/uploads/avatars/avatar_2_9aa2eb2c46fab92e.jpg',
+            'Patuhi Perintah Admin.'
         );
 
         $memberUserId = $this->seedDemoAccount(
@@ -62,19 +70,27 @@ class AniCineV2Seeder extends Seeder
         $this->seedAnimeCinemaMappings();
         $this->seedDemoWatchlist($memberUserId);
         $this->seedLegalStreamingLinks();
-        $this->seedDemoReviews($adminUserId, $memberUserId);
+
+        // Hitung ulang XP & Level kedua akun demo secara atomik (Admin otomatis Lv. 6 Supreme Being)
+        $this->db->query('SELECT * FROM anitrack.fn_recalc_user_xp(?)', [$adminUserId]);
+        $this->db->query('SELECT * FROM anitrack.fn_recalc_user_xp(?)', [$memberUserId]);
+
+        // Sinkronisasi sequence serial agar INSERT registrasi/tautan/pemetaan baru tidak bentrok
+        $this->syncSerialSequence('anitrack.app_user', 'user_id', 1);
+        $this->syncSerialSequence('anitrack.anime_cinema_map', 'map_id', 1);
+        $this->syncSerialSequence('anitrack.anime_streaming_link', 'link_id', 1);
 
         $this->db->transComplete();
 
         if (is_cli() && ! $this->silent) {
             CLI::write("  - Akun Admin demo  : admin@anicine.local / Admin#AniCine2026 (user_id: {$adminUserId})", 'green');
             CLI::write("  - Akun Member demo : user@anicine.local / User#AniCine2026 (user_id: {$memberUserId})", 'green');
-            CLI::write('  - Pemetaan anime_cinema_map, watchlist, tautan legal, & ulasan demo selesai disinkronkan.', 'green');
+            CLI::write('  - Pemetaan anime_cinema_map, watchlist, tautan legal, & XP selesai disinkronkan.', 'green');
         }
     }
 
     /**
-     * Membuat atau memperbarui akun demo secara idempoten berdasarkan email/username.
+     * Membuat akun demo secara idempoten berdasarkan email/username tanpa menimpa akun eksisting.
      */
     private function seedDemoAccount(
         string $username,
@@ -83,7 +99,9 @@ class AniCineV2Seeder extends Seeder
         string $role,
         string $gender,
         string $location,
-        string $birthDate
+        string $birthDate,
+        ?string $avatarUrl = null,
+        ?string $bio = null
     ): int {
         $existing = $this->db->query(
             'SELECT user_id FROM anitrack.app_user WHERE lower(email) = lower(?) OR lower(username) = lower(?) LIMIT 1',
@@ -99,12 +117,12 @@ class AniCineV2Seeder extends Seeder
         $inserted = $this->db->query(
             <<<'SQL'
                 INSERT INTO anitrack.app_user (
-                    username, email, password_hash, role, gender, location, birth_date, is_active
+                    username, email, password_hash, role, gender, location, birth_date, avatar_url, bio, is_active
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, true)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, true)
                 RETURNING user_id
             SQL,
-            [$username, $email, $passwordHash, $role, $gender, $location, $birthDate]
+            [$username, $email, $passwordHash, $role, $gender, $location, $birthDate, $avatarUrl, $bio]
         )->getRowArray();
 
         return (int) $inserted['user_id'];
@@ -397,85 +415,6 @@ class AniCineV2Seeder extends Seeder
                     $item['note'],
                 ]
             );
-        }
-    }
-
-    /**
-     * Mengisi ulasan komunitas awal agar halaman detail anime & moderasi admin memiliki data uji.
-     */
-    private function seedDemoReviews(int $adminUserId, int $memberUserId): void
-    {
-        $reviews = [
-            [
-                'user_id'    => $memberUserId,
-                'anime_id'   => 32281,
-                'rating'     => 10,
-                'title'      => 'Visual dan musik RADWIMPS yang tak lekang oleh waktu',
-                'body'       => 'Menonton ulang Kimi no Na wa. di layar lebar benar-benar memberikan pengalaman berbeda. Detail langit senja dan transisi adegan Taki serta Mitsuha sangat memukau, ditambah skor musik yang emosional dari awal hingga akhir.',
-                'is_spoiler' => false,
-            ],
-            [
-                'user_id'    => $adminUserId,
-                'anime_id'   => 32281,
-                'rating'     => 9,
-                'title'      => 'Cerita lintas waktu yang rapi dan menyentuh',
-                'body'       => 'Bagian twist perbedaan waktu tiga tahun dan upaya menyelamatkan warga Itomori tetap terasa menegangkan meski sudah tahu akhir ceritanya. Wajib tonton bagi penikmat film animasi Jepang.',
-                'is_spoiler' => true,
-            ],
-            [
-                'user_id'    => $memberUserId,
-                'anime_id'   => 28851,
-                'rating'     => 9,
-                'title'      => 'Drama penebusan diri yang jujur dan kuat',
-                'body'       => 'Kyoto Animation menyajikan karakterisasi Shouya dan Shouko dengan sangat peka. Simbol tanda silang pada wajah orang-orang di sekitar Shouya menjadi metafora visual kecemasan sosial yang cerdas.',
-                'is_spoiler' => false,
-            ],
-            [
-                'user_id'    => $memberUserId,
-                'anime_id'   => 5114,
-                'rating'     => 10,
-                'title'      => 'Standar emas anime aksi dan petualangan',
-                'body'       => 'Alur cerita Fullmetal Alchemist: Brotherhood sangat solid tanpa episode pengisi yang membosankan. Setiap karakter sampingan mendapat porsi pengembangan dan penutup yang memuaskan.',
-                'is_spoiler' => false,
-            ],
-        ];
-
-        $touchedAnimeIds = [];
-
-        foreach ($reviews as $review) {
-            $animeExists = $this->db->query(
-                'SELECT 1 FROM anitrack.anime WHERE anime_id = ? LIMIT 1',
-                [$review['anime_id']]
-            )->getRow();
-
-            if ($animeExists === null) {
-                continue;
-            }
-
-            $this->db->query(
-                <<<'SQL'
-                    INSERT INTO anitrack.anime_review (
-                        user_id, anime_id, rating, title, body, is_spoiler
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    ON CONFLICT (user_id, anime_id) DO NOTHING
-                SQL,
-                [
-                    $review['user_id'],
-                    $review['anime_id'],
-                    $review['rating'],
-                    $review['title'],
-                    $review['body'],
-                    $review['is_spoiler'] ? 'true' : 'false',
-                ]
-            );
-
-            $touchedAnimeIds[$review['anime_id']] = true;
-        }
-
-        // Hitung ulang skor komunitas secara atomik melalui fungsi PL/pgSQL
-        foreach (array_keys($touchedAnimeIds) as $animeId) {
-            $this->db->query('SELECT * FROM anitrack.fn_recalc_anime_community_score(?)', [$animeId]);
         }
     }
 }

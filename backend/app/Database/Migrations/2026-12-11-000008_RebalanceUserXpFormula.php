@@ -13,8 +13,17 @@ use CodeIgniter\Database\Migration;
  */
 class RebalanceUserXpFormula extends Migration
 {
+    /**
+     * Grup koneksi target (default -> db_anitrack).
+     *
+     * @var string
+     */
+    protected $DBGroup = 'default';
+
     public function up(): void
     {
+        $this->db->query('SET search_path TO anitrack, public;');
+
         $this->db->query(<<<'SQL'
             CREATE OR REPLACE FUNCTION anitrack.fn_recalc_user_xp(p_user_id integer)
             RETURNS TABLE (r_xp integer, r_level smallint)
@@ -98,8 +107,11 @@ class RebalanceUserXpFormula extends Migration
             DECLARE
                 v_uid integer;
             BEGIN
+                PERFORM set_config('app.user_id', 'migration', true);
+                PERFORM set_config('app.user_role', 'admin', true);
+
                 FOR v_uid IN SELECT user_id FROM anitrack.app_user WHERE email IS NOT NULL LOOP
-                    PERFORM anitrack.fn_recalc_user_xp(v_uid);
+                    PERFORM * FROM anitrack.fn_recalc_user_xp(v_uid);
                 END LOOP;
             END;
             $$;
@@ -108,6 +120,8 @@ class RebalanceUserXpFormula extends Migration
 
     public function down(): void
     {
+        $this->db->query('SET search_path TO anitrack, public;');
+
         $this->db->query(<<<'SQL'
             CREATE OR REPLACE FUNCTION anitrack.fn_recalc_user_xp(p_user_id integer)
             RETURNS TABLE (r_xp integer, r_level smallint)
