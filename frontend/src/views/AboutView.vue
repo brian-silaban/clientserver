@@ -49,17 +49,41 @@ const developer = {
 
 <template>
   <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-    <!-- Pengantar Editorial -->
-    <header v-reveal class="border-b border-white/10 pb-8">
-      <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
-        Tentang AniCine
-      </p>
-      <h1 class="mt-2 font-display text-3xl font-bold leading-tight text-ink-heading sm:text-4xl">
-        Daftar Anime, Soundtrack, Ulasan Komunitas, dan Panduan Layar Lebar Medan.
-      </h1>
-      <p class="mt-4 max-w-2xl text-sm leading-relaxed text-ink-body sm:text-base">
-        <strong>AniCine</strong> hadir untuk memudahkan penikmat anime menemukan informasi judul favorit, menelusuri daftar soundtrack (OST), mencatat progres tontonan pribadi, membaca ulasan dari sesama penonton, serta mengetahui tempat menonton secara legal – baik di platform streaming resmi maupun di bioskop Kota Medan.
-      </p>
+    <!-- Pengantar Editorial + Maskot Menyambut -->
+    <header class="relative grid grid-cols-1 items-end gap-6 border-b border-white/10 pb-8 md:grid-cols-12 md:gap-8">
+      <div class="md:col-span-8">
+        <p class="font-mono text-xs font-semibold uppercase tracking-wider text-crimson">
+          Tentang AniCine
+        </p>
+        <h1 class="mt-2 font-display text-3xl font-bold leading-tight text-ink-heading sm:text-4xl">
+          Daftar Anime, Soundtrack, Ulasan Komunitas, dan Panduan Layar Lebar Medan.
+        </h1>
+        <p class="mt-4 max-w-2xl text-sm leading-relaxed text-ink-body sm:text-base">
+          <strong>AniCine</strong> hadir untuk memudahkan penikmat anime menemukan informasi judul favorit, menelusuri daftar soundtrack (OST), mencatat progres tontonan pribadi, membaca ulasan dari sesama penonton, serta mengetahui tempat menonton secara legal – baik di platform streaming resmi maupun di bioskop Kota Medan.
+        </p>
+      </div>
+
+      <!-- Maskot Resmi AniCine Pose Menyambut (animasi terpisah dari mask-image agar mulus di Firefox & Chrome) -->
+      <div
+        class="pointer-events-none relative flex select-none items-end justify-center md:col-span-4 md:justify-end"
+        aria-hidden="true"
+      >
+        <div class="absolute bottom-4 h-36 w-36 rounded-full bg-crimson/15 blur-2xl" />
+        <div class="mascot-float relative">
+          <picture>
+            <source srcset="/images/mascot-welcome.webp" type="image/webp" />
+            <img
+              src="/images/mascot-welcome.png"
+              alt=""
+              width="354"
+              height="640"
+              decoding="async"
+              draggable="false"
+              class="about-mascot-mask h-56 w-auto object-contain sm:h-64 md:h-[285px]"
+            />
+          </picture>
+        </div>
+      </div>
     </header>
 
     <!-- Daftar Fitur Ringkas (Editorial List) -->
@@ -147,3 +171,10 @@ const developer = {
     </section>
   </div>
 </template>
+
+<style scoped>
+.about-mascot-mask {
+  -webkit-mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
+}
+</style>
