@@ -65,13 +65,11 @@ class Admin extends BaseApiController
         )->getRowArray()['cnt'] ?? 0);
 
         $newFeedbackCnt = 0;
-        try {
+        $hasFeedbackTbl = $db->query("SELECT to_regclass('anitrack.user_feedback') IS NOT NULL AS ok")->getRowArray();
+        if (($hasFeedbackTbl['ok'] ?? false) === true || ($hasFeedbackTbl['ok'] ?? '') === 't') {
             $newFeedbackCnt = (int) ($db->query(
                 "SELECT COUNT(*) AS cnt FROM anitrack.user_feedback WHERE status = 'NEW'"
             )->getRowArray()['cnt'] ?? 0);
-        } catch (Throwable $e) {
-            // Abaikan sementara jika migrasi user_feedback belum dijalankan
-            $newFeedbackCnt = 0;
         }
 
         $activeUsersCnt = (int) ($db->query(

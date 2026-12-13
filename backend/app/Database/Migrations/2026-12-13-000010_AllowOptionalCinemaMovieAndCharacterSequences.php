@@ -30,9 +30,20 @@ class AllowOptionalCinemaMovieAndCharacterSequences extends Migration
         // 1. Izinkan cinema_movie_id menjadi NULL (opsional pada Opsi B)
         $this->db->query('ALTER TABLE anitrack.anime_cinema_map ALTER COLUMN cinema_movie_id DROP NOT NULL;');
 
-        // 2. Buat & tautkan sequence untuk anitrack.character.character_id
+        // 2. Buat & tautkan sequence untuk anitrack.character.character_id (samakan owner dengan owner tabel)
         $this->db->query(<<<'SQL'
             CREATE SEQUENCE IF NOT EXISTS anitrack.character_character_id_seq;
+            DO $$
+            DECLARE
+                v_owner name;
+            BEGIN
+                SELECT tableowner INTO v_owner
+                FROM pg_tables
+                WHERE schemaname = 'anitrack' AND tablename = 'character';
+                IF v_owner IS NOT NULL THEN
+                    EXECUTE format('ALTER SEQUENCE anitrack.character_character_id_seq OWNER TO %I', v_owner);
+                END IF;
+            END $$;
             ALTER SEQUENCE anitrack.character_character_id_seq OWNED BY anitrack.character.character_id;
             ALTER TABLE anitrack.character
                 ALTER COLUMN character_id SET DEFAULT nextval('anitrack.character_character_id_seq');
@@ -43,9 +54,20 @@ class AllowOptionalCinemaMovieAndCharacterSequences extends Migration
             );
         SQL);
 
-        // 3. Buat & tautkan sequence untuk anitrack.voice_actor.va_id
+        // 3. Buat & tautkan sequence untuk anitrack.voice_actor.va_id (samakan owner dengan owner tabel)
         $this->db->query(<<<'SQL'
             CREATE SEQUENCE IF NOT EXISTS anitrack.voice_actor_va_id_seq;
+            DO $$
+            DECLARE
+                v_owner name;
+            BEGIN
+                SELECT tableowner INTO v_owner
+                FROM pg_tables
+                WHERE schemaname = 'anitrack' AND tablename = 'voice_actor';
+                IF v_owner IS NOT NULL THEN
+                    EXECUTE format('ALTER SEQUENCE anitrack.voice_actor_va_id_seq OWNER TO %I', v_owner);
+                END IF;
+            END $$;
             ALTER SEQUENCE anitrack.voice_actor_va_id_seq OWNED BY anitrack.voice_actor.va_id;
             ALTER TABLE anitrack.voice_actor
                 ALTER COLUMN va_id SET DEFAULT nextval('anitrack.voice_actor_va_id_seq');
