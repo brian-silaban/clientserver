@@ -144,7 +144,11 @@ onMounted(loadPublicProfile);
 
     <div v-else class="space-y-6">
       <!-- Kartu Profil Publik -->
-      <section v-reveal class="ticket-card p-5 sm:p-7">
+      <section
+        v-reveal
+        class="ticket-card p-5 sm:p-7"
+        :class="{ 'sovereign-profile-card': Number(profile.level) === 10 }"
+      >
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <UserAvatar
@@ -214,7 +218,13 @@ onMounted(loadPublicProfile);
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Level &amp; Kontribusi</p>
-              <p class="mt-1 font-display text-lg font-bold text-ink-heading tabular-nums">
+              <p v-if="Number(profile.level) === 10" class="mt-1 font-display text-lg font-bold">
+                <span class="sovereign-text">Lv. 10 Eternal Sovereign</span>
+                <span class="font-sans text-xs font-medium text-amber-200/85">
+                  · Gelar Eksklusif Pendiri AniCine
+                </span>
+              </p>
+              <p v-else class="mt-1 font-display text-lg font-bold text-ink-heading tabular-nums">
                 {{ profile.xp }} XP
                 <span v-if="rankInfo && !rankInfo.is_max_rank" class="font-sans text-xs font-normal text-ink-muted">
                   / {{ rankInfo.next_level_xp }} XP menuju

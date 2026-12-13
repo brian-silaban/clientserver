@@ -128,8 +128,8 @@ async function handleLogout() {
             <UserAvatar
               :username="auth.displayName"
               :avatar-url="auth.user?.avatar_url || ''"
-              :level="6"
-              rank-key="supreme_being"
+              :level="auth.user?.level || 6"
+              :rank-key="auth.user?.rank_key || 'supreme_being'"
               :is-admin="true"
               size="xs"
             />
@@ -145,7 +145,14 @@ async function handleLogout() {
             >
               Mode Tester · Hanya Baca
             </span>
-            <RankBadge v-else :level="6" rank-key="supreme_being" rank-title="Supreme Being" :is-admin="true" size="xs" />
+            <RankBadge
+              v-else
+              :level="auth.user?.level || 6"
+              :rank-key="auth.user?.rank_key || 'supreme_being'"
+              :rank-title="auth.user?.rank_title || 'Supreme Being'"
+              :is-admin="true"
+              size="xs"
+            />
           </div>
         </div>
         <div class="flex flex-col gap-1">

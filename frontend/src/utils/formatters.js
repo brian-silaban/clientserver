@@ -208,7 +208,25 @@ export const RANK_TIERS = [
   },
 ];
 
+// Gelar eksklusif tersembunyi Lv. 10 (tidak masuk ke daftar 6 tingkatan XP publik)
+export const EXCLUSIVE_FOUNDER_RANK = {
+  level: 10,
+  key: 'eternal_sovereign',
+  title: 'Eternal Sovereign',
+  min_xp: 0,
+  next_xp: null,
+  rangeLabel: 'Eksklusif',
+  isExclusive: true,
+  badgeClass: 'sovereign-badge text-amber-100',
+  iconClass: 'text-amber-200 drop-shadow-[0_0_6px_rgba(251,191,36,0.85)]',
+  ringClass: 'sovereign-ring',
+  barClass: 'sovereign-bar',
+};
+
 export function getRankMeta(level = 1, rankKey = '') {
+  if (rankKey === 'eternal_sovereign' || Number(level) === 10) {
+    return EXCLUSIVE_FOUNDER_RANK;
+  }
   if (rankKey) {
     const byKey = RANK_TIERS.find((t) => t.key === rankKey);
     if (byKey) return byKey;

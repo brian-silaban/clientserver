@@ -653,7 +653,8 @@ class Auth extends BaseApiController
         $rankInfo = UserRankService::resolve(
             (int) ($row['xp'] ?? 0),
             $role,
-            isset($row['level']) ? (int) $row['level'] : null
+            isset($row['level']) ? (int) $row['level'] : null,
+            isset($row['email']) ? (string) $row['email'] : null
         );
 
         return [

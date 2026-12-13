@@ -17,7 +17,25 @@ namespace App\Services;
 class UserRankService
 {
     /**
-     * Definisi 6 tingkatan gelar urut dari Lv. 1 hingga Lv. 6.
+     * Email akun admin utama (pendiri) yang menyandang gelar eksklusif Lv. 10.
+     */
+    public const FOUNDER_EMAIL = 'adminsuper@anicine.id';
+
+    /**
+     * Gelar eksklusif tersembunyi khusus 1 akun pendiri (tidak ditampilkan di panduan XP publik).
+     *
+     * @var array{level: int, key: string, title: string, min_xp: int, next_xp: null}
+     */
+    public const FOUNDER_TIER = [
+        'level'   => 10,
+        'key'     => 'eternal_sovereign',
+        'title'   => 'Eternal Sovereign',
+        'min_xp'  => 0,
+        'next_xp' => null,
+    ];
+
+    /**
+     * Definisi 6 tingkatan gelar publik urut dari Lv. 1 hingga Lv. 6.
      *
      * @var list<array{level: int, key: string, title: string, min_xp: int, next_xp: int|null}>
      */
@@ -42,14 +60,35 @@ class UserRankService
      *   next_level_xp: int|null,
      *   xp_to_next: int,
      *   progress_percent: int,
-     *   is_max_rank: bool
+     *   is_max_rank: bool,
+     *   is_exclusive: bool
      * }
      */
-    public static function resolve(int $xp, string $role = 'user', ?int $storedLevel = null): array
+    public static function resolve(int $xp, string $role = 'user', ?int $storedLevel = null, ?string $email = null): array
     {
         $xp = max(0, $xp);
 
-        // Akun Admin & Admin Tester menyandang gelar tertinggi (Lv. 6 Supreme Being)
+        // Gelar eksklusif Lv. 10 Eternal Sovereign hanya untuk 1 akun admin utama (pendiri)
+        $isFounder = ($role === 'admin') && (
+            $storedLevel === 10
+            || ($email !== null && strtolower(trim($email)) === self::FOUNDER_EMAIL)
+        );
+        if ($isFounder) {
+            return [
+                'level'            => self::FOUNDER_TIER['level'],
+                'rank_key'         => self::FOUNDER_TIER['key'],
+                'rank_title'       => self::FOUNDER_TIER['title'],
+                'xp'               => $xp,
+                'min_xp'           => 0,
+                'next_level_xp'    => null,
+                'xp_to_next'       => 0,
+                'progress_percent' => 100,
+                'is_max_rank'      => true,
+                'is_exclusive'     => true,
+            ];
+        }
+
+        // Akun Admin lain & Admin Tester menyandang gelar tertinggi publik (Lv. 6 Supreme Being)
         if ($role === 'admin' || $role === 'admin_tester') {
             $top = self::TIERS[5];
 
@@ -63,6 +102,7 @@ class UserRankService
                 'xp_to_next'       => 0,
                 'progress_percent' => 100,
                 'is_max_rank'      => true,
+                'is_exclusive'     => false,
             ];
         }
 
@@ -90,6 +130,7 @@ class UserRankService
                 'xp_to_next'       => 0,
                 'progress_percent' => 100,
                 'is_max_rank'      => true,
+                'is_exclusive'     => false,
             ];
         }
 
@@ -107,6 +148,7 @@ class UserRankService
             'xp_to_next'       => max(0, $nextXp - $xp),
             'progress_percent' => $percent,
             'is_max_rank'      => false,
+            'is_exclusive'     => false,
         ];
     }
 

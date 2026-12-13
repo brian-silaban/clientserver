@@ -37,9 +37,17 @@ const ICON_MAP = {
   monarch: Swords,
   celestial: Sparkles,
   supreme_being: Crown,
+  eternal_sovereign: Crown,
 };
 
+const isSovereign = computed(
+  () => Number(props.level) === 10 || props.rankKey === 'eternal_sovereign'
+);
+
 const meta = computed(() => {
+  if (isSovereign.value) {
+    return getRankMeta(10, 'eternal_sovereign');
+  }
   const resolvedLevel = props.isAdmin ? 6 : Number(props.level || 1);
   const resolvedKey = props.isAdmin ? 'supreme_being' : props.rankKey;
   return getRankMeta(resolvedLevel, resolvedKey);
@@ -50,7 +58,7 @@ const labelText = computed(() => props.rankTitle || meta.value.title);
 
 const sizeClass = computed(() => {
   if (props.size === 'xs') return 'px-1.5 py-0.5 text-[10px] gap-1';
-  if (props.size === 'md') return 'px-3 py-1 text-xs gap-1.5';
+  if (props.size === 'md') return 'px-3.5 py-1 text-xs gap-1.5';
   return 'px-2 py-0.5 text-[11px] gap-1';
 });
 
@@ -67,8 +75,27 @@ const iconSizeClass = computed(() => {
     :class="[meta.badgeClass, sizeClass]"
     :title="`Lv. ${meta.level} | ${labelText}`"
   >
-    <component :is="iconComponent" class="shrink-0" :class="[iconSizeClass, meta.iconClass]" :stroke-width="2" />
-    <span v-if="showLevel" class="font-mono opacity-85">Lv.{{ meta.level }}</span>
-    <span>{{ labelText }}</span>
+    <component
+      :is="iconComponent"
+      class="relative z-10 shrink-0"
+      :class="[iconSizeClass, meta.iconClass]"
+      :stroke-width="isSovereign ? 2.25 : 2"
+    />
+    <span
+      v-if="showLevel"
+      class="relative z-10 font-mono"
+      :class="isSovereign ? 'font-bold text-amber-200' : 'opacity-85'"
+    >
+      Lv.{{ meta.level }}
+    </span>
+    <span class="relative z-10" :class="{ 'sovereign-text font-bold tracking-wide': isSovereign }">
+      {{ labelText }}
+    </span>
+    <Sparkles
+      v-if="isSovereign"
+      class="relative z-10 shrink-0 text-amber-200/90"
+      :class="iconSizeClass"
+      :stroke-width="2"
+    />
   </span>
 </template>

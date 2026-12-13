@@ -490,7 +490,13 @@ onMounted(loadUsers);
                   :is-admin="row.role === 'admin'"
                   size="xs"
                 />
-                <p class="mt-1.5 font-mono text-[11px] text-ink-muted tabular-nums">
+                <p
+                  v-if="Number(row.level) === 10"
+                  class="mt-1.5 font-mono text-[11px] font-medium text-amber-300/80"
+                >
+                  Gelar Eksklusif
+                </p>
+                <p v-else class="mt-1.5 font-mono text-[11px] text-ink-muted tabular-nums">
                   {{ formatNumber(row.xp ?? 0) }} XP
                 </p>
               </td>

@@ -617,7 +617,8 @@ class Admin extends BaseApiController
             $rankInfo          = UserRankService::resolve(
                 (int) ($row['xp'] ?? 0),
                 (string) ($row['role'] ?? 'user'),
-                isset($row['level']) ? (int) $row['level'] : null
+                isset($row['level']) ? (int) $row['level'] : null,
+                isset($row['email']) ? (string) $row['email'] : null
             );
             $row['user_id']    = (int) $row['user_id'];
             $row['age']        = $row['age'] !== null ? (int) $row['age'] : null;
@@ -703,7 +704,8 @@ class Admin extends BaseApiController
         $rankInfo = UserRankService::resolve(
             (int) ($xpRow['r_xp'] ?? ($updated['xp'] ?? 0)),
             (string) $updated['role'],
-            (int) ($xpRow['r_level'] ?? ($updated['level'] ?? 1))
+            (int) ($xpRow['r_level'] ?? ($updated['level'] ?? 1)),
+            isset($updated['email']) ? (string) $updated['email'] : null
         );
 
         $updated['user_id']    = (int) $updated['user_id'];
