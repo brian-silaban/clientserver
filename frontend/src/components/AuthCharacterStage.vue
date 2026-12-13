@@ -58,7 +58,7 @@ defineProps({
 
       <!-- Kartu Form Tengah -->
       <div
-        class="relative z-10 rounded-2xl border border-white/15 bg-charcoal-elevated/95 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.68)] backdrop-blur-sm sm:p-8"
+        class="snow-cap-card relative z-10 rounded-2xl border border-white/15 bg-charcoal-elevated/95 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.68)] backdrop-blur-sm sm:p-8"
       >
         <slot />
       </div>

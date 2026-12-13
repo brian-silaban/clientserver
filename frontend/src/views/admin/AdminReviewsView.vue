@@ -199,6 +199,7 @@ onMounted(loadReviews);
                 <div class="inline-flex gap-1.5">
                   <button
                     type="button"
+                    v-tester-lock
                     class="btn-secondary !px-2.5 !py-1.5 text-xs"
                     :disabled="busyId === row.review_id"
                     @click="toggleVisibility(row)"
@@ -209,6 +210,7 @@ onMounted(loadReviews);
                   </button>
                   <button
                     type="button"
+                    v-tester-lock
                     class="btn-secondary !px-2.5 !py-1.5 text-xs text-crimson hover:bg-crimson-soft/40"
                     :disabled="busyId === row.review_id"
                     @click="deleteReview(row)"

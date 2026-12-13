@@ -206,8 +206,8 @@ onMounted(() => {
         <article
           v-for="(track, idx) in items"
           :key="track.track_id"
-          class="card-lift stagger-card group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-charcoal-elevated p-4"
-          :style="{ '--stagger-i': Math.min(idx, 8) }"
+          v-reveal="(idx % 3) * 45"
+          class="card-lift snow-cap-card group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-charcoal-elevated p-4"
         >
           <div class="flex items-start gap-3.5">
             <!-- Cover Album / Poster -->

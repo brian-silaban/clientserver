@@ -49,6 +49,9 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
     // Profil publik pengguna (hanya mengekspos data publik; tanpa email/birth_date)
     $routes->get('users/(:segment)', 'Profile::show/$1');
 
+    // Masukan & Saran pengunjung publik (tanpa wajib login, dilindungi Rate Limiting & honeypot)
+    $routes->post('feedback', 'Feedback::create', ['filter' => 'throttle:5,300']);
+
     // ------------------------------------------------------------------------
     // 3. Endpoint Member & Admin (Wajib Login — JWT role: user atau admin)
     // ------------------------------------------------------------------------
@@ -90,6 +93,13 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
         $routes->patch('anime/(:num)', 'Anime::update/$1');
         $routes->delete('anime/(:num)', 'Anime::delete/$1');
 
+        // CRUD Karakter & Pengisi Suara (Seiyuu) per Anime
+        $routes->get('admin/voice-actors', 'AnimeCharacter::voiceActors');
+        $routes->get('admin/anime/(:num)/characters', 'AnimeCharacter::index/$1');
+        $routes->post('admin/anime/(:num)/characters', 'AnimeCharacter::create/$1');
+        $routes->put('admin/anime/(:num)/characters/(:num)', 'AnimeCharacter::update/$1/$2');
+        $routes->delete('admin/anime/(:num)/characters/(:num)', 'AnimeCharacter::delete/$1/$2');
+
         // Manajemen Admin
         $routes->get('admin/dashboard', 'Admin::dashboard');
         $routes->get('admin/theatrical', 'Admin::theatricalList');
@@ -103,6 +113,11 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
         $routes->get('admin/reports', 'Admin::reports');
         $routes->patch('admin/reports/review/(:num)', 'Admin::resolveReviewReport/$1');
         $routes->patch('admin/reports/profile/(:num)', 'Admin::resolveProfileReport/$1');
+
+        // Manajemen Masukan & Saran Pengunjung
+        $routes->get('admin/feedback', 'Feedback::adminIndex');
+        $routes->patch('admin/feedback/(:num)', 'Feedback::adminUpdate/$1');
+        $routes->delete('admin/feedback/(:num)', 'Feedback::adminDelete/$1');
 
         // Manajemen Tautan Platform Tonton Legal
         $routes->get('admin/streaming-links', 'StreamingLink::adminIndex');

@@ -206,7 +206,7 @@ onMounted(loadLinks);
         />
       </div>
       <div class="flex items-end sm:col-span-2">
-        <button type="submit" class="btn-primary w-full" :disabled="creating">
+        <button type="submit" v-tester-lock class="btn-primary w-full" :disabled="creating">
           <Plus class="h-4 w-4" :stroke-width="1.75" />
           Tambah
         </button>
@@ -292,6 +292,7 @@ onMounted(loadLinks);
                 <div class="inline-flex gap-1.5">
                   <button
                     type="button"
+                    v-tester-lock
                     class="btn-primary !px-2.5 !py-1.5 text-xs"
                     :disabled="busyLinkId === row.link_id"
                     @click="updateLink(row)"
@@ -301,6 +302,7 @@ onMounted(loadLinks);
                   </button>
                   <button
                     type="button"
+                    v-tester-lock
                     class="btn-secondary !px-2.5 !py-1.5 text-xs text-crimson hover:bg-crimson-soft/40"
                     :disabled="busyLinkId === row.link_id"
                     @click="deleteLink(row)"

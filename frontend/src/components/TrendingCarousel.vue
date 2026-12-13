@@ -106,7 +106,7 @@ function getTopBadge(item) {
             :to="`/anime/${item.anime_id}`"
             class="group w-[158px] shrink-0 snap-start focus-visible:outline-none sm:w-[182px]"
           >
-            <div class="card-lift relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated">
+            <div class="card-lift snow-cap-poster relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated">
               <img
                 :src="item.image_url || POSTER_FALLBACK_SVG"
                 :alt="`Poster ${item.title}`"

@@ -417,7 +417,7 @@ onMounted(loadPublicProfile);
                 >
                   Batal
                 </button>
-                <button type="submit" class="btn-primary !py-2 text-xs" :disabled="reportModal.submitting">
+                <button type="submit" v-tester-lock class="btn-primary !py-2 text-xs" :disabled="reportModal.submitting">
                   <Flag class="h-3.5 w-3.5" :stroke-width="1.75" />
                   {{ reportModal.submitting ? 'Mengirim...' : 'Kirim Laporan' }}
                 </button>

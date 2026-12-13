@@ -207,6 +207,7 @@ onMounted(loadWatchlist);
 
           <button
             type="button"
+            v-tester-lock
             class="btn-primary !px-3 !py-1.5 text-xs"
             :disabled="busyAnimeId === row.anime_id"
             @click="saveRow(row)"
@@ -217,6 +218,7 @@ onMounted(loadWatchlist);
 
           <button
             type="button"
+            v-tester-lock
             class="btn-secondary !px-2.5 !py-1.5 text-xs text-crimson hover:bg-crimson-soft/40"
             :disabled="busyAnimeId === row.anime_id"
             aria-label="Hapus dari watchlist"

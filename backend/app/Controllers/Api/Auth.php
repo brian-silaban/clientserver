@@ -178,14 +178,16 @@ class Auth extends BaseApiController
             return $this->respondError('Akun Anda sedang dinonaktifkan. Hubungi administrator.', 403);
         }
 
-        // Perbarui waktu login terakhir
-        try {
-            $db->transBegin();
-            $db->query("SELECT set_config('app.user_id', ?, true)", [(string) $user['user_id']]);
-            $db->query('UPDATE anitrack.app_user SET last_online = now() WHERE user_id = ?', [(int) $user['user_id']]);
-            $db->transCommit();
-        } catch (Throwable $e) {
-            $db->transRollback();
+        // Perbarui waktu login terakhir (lewati untuk akun admin_tester agar 100% read-only tanpa tulis DB)
+        if ((string) ($user['role'] ?? 'user') !== 'admin_tester') {
+            try {
+                $db->transBegin();
+                $db->query("SELECT set_config('app.user_id', ?, true)", [(string) $user['user_id']]);
+                $db->query('UPDATE anitrack.app_user SET last_online = now() WHERE user_id = ?', [(int) $user['user_id']]);
+                $db->transCommit();
+            } catch (Throwable $e) {
+                $db->transRollback();
+            }
         }
 
         $tokenData = (new JwtService())->issueToken($user);
@@ -655,12 +657,13 @@ class Auth extends BaseApiController
         );
 
         return [
-            'user_id'    => (int) $row['user_id'],
-            'username'   => (string) $row['username'],
-            'email'      => (string) ($row['email'] ?? ''),
-            'role'       => $role,
-            'is_admin'   => ($role === 'admin'),
-            'avatar_url' => $row['avatar_url'] ?? null,
+            'user_id'     => (int) $row['user_id'],
+            'username'    => (string) $row['username'],
+            'email'       => (string) ($row['email'] ?? ''),
+            'role'        => $role,
+            'is_admin'    => in_array($role, ['admin', 'admin_tester'], true),
+            'is_readonly' => ($role === 'admin_tester'),
+            'avatar_url'  => $row['avatar_url'] ?? null,
             'bio'        => $row['bio'] ?? null,
             'gender'     => $row['gender'] ?? null,
             'location'   => $row['location'] ?? null,

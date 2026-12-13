@@ -342,6 +342,7 @@ onMounted(loadReports);
           <div class="flex flex-wrap gap-2">
             <button
               type="button"
+              v-tester-lock
               class="btn-primary !px-3.5 !py-2 text-xs"
               :disabled="busyKey === `review-${rep.report_id}`"
               @click="handleReviewAction(rep, 'HIDE_REVIEW')"
@@ -351,6 +352,7 @@ onMounted(loadReports);
             </button>
             <button
               type="button"
+              v-tester-lock
               class="btn-secondary !px-3.5 !py-2 text-xs"
               :disabled="busyKey === `review-${rep.report_id}`"
               @click="handleReviewAction(rep, 'DISMISS')"
@@ -460,6 +462,7 @@ onMounted(loadReports);
           <div class="flex flex-wrap gap-2">
             <button
               type="button"
+              v-tester-lock
               class="btn-secondary !px-3 !py-2 text-xs text-amber-300 hover:bg-ambercine-soft/40"
               :disabled="busyKey === `profile-${rep.report_id}`"
               @click="handleProfileAction(rep, 'RESET_AVATAR')"
@@ -469,6 +472,7 @@ onMounted(loadReports);
             </button>
             <button
               type="button"
+              v-tester-lock
               class="btn-secondary !px-3 !py-2 text-xs text-amber-300 hover:bg-ambercine-soft/40"
               :disabled="busyKey === `profile-${rep.report_id}`"
               @click="handleProfileAction(rep, 'CLEAR_BIO')"
@@ -479,6 +483,7 @@ onMounted(loadReports);
             <button
               v-if="rep.target_role !== 'admin'"
               type="button"
+              v-tester-lock
               class="btn-primary !px-3 !py-2 text-xs"
               :disabled="busyKey === `profile-${rep.report_id}`"
               @click="handleProfileAction(rep, 'DEACTIVATE_USER')"
@@ -488,6 +493,7 @@ onMounted(loadReports);
             </button>
             <button
               type="button"
+              v-tester-lock
               class="btn-secondary !px-3 !py-2 text-xs"
               :disabled="busyKey === `profile-${rep.report_id}`"
               @click="handleProfileAction(rep, 'DISMISS')"

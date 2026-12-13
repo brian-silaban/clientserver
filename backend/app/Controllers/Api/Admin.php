@@ -64,6 +64,98 @@ class Admin extends BaseApiController
             "SELECT COUNT(*) AS cnt FROM anitrack.user_profile_report WHERE status = 'OPEN'"
         )->getRowArray()['cnt'] ?? 0);
 
+        $newFeedbackCnt = 0;
+        try {
+            $newFeedbackCnt = (int) ($db->query(
+                "SELECT COUNT(*) AS cnt FROM anitrack.user_feedback WHERE status = 'NEW'"
+            )->getRowArray()['cnt'] ?? 0);
+        } catch (Throwable $e) {
+            // Abaikan sementara jika migrasi user_feedback belum dijalankan
+            $newFeedbackCnt = 0;
+        }
+
+        $activeUsersCnt = (int) ($db->query(
+            'SELECT COUNT(*) AS cnt FROM anitrack.app_user WHERE email IS NOT NULL AND is_active = true'
+        )->getRowArray()['cnt'] ?? 0);
+
+        $adminUsersCnt = (int) ($db->query(
+            "SELECT COUNT(*) AS cnt FROM anitrack.app_user WHERE email IS NOT NULL AND role = 'admin'"
+        )->getRowArray()['cnt'] ?? 0);
+
+        // Distribusi level pengguna terdaftar (Lv. 1 s.d. Lv. 6)
+        $levelRows = $db->query(<<<'SQL'
+            SELECT
+                CASE WHEN role = 'admin' THEN 6 ELSE COALESCE(level, 1) END AS resolved_level,
+                COUNT(*) AS cnt
+            FROM anitrack.app_user
+            WHERE email IS NOT NULL
+            GROUP BY 1
+            ORDER BY 1 ASC
+        SQL)->getResultArray();
+
+        $levelMap = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0, 6 => 0];
+        foreach ($levelRows as $lr) {
+            $lvl = max(1, min(6, (int) ($lr['resolved_level'] ?? 1)));
+            $levelMap[$lvl] += (int) ($lr['cnt'] ?? 0);
+        }
+
+        $levelTitles = [
+            1 => ['rank_key' => 'mortal', 'rank_title' => 'Mortal'],
+            2 => ['rank_key' => 'apostle', 'rank_title' => 'Apostle'],
+            3 => ['rank_key' => 'demigod', 'rank_title' => 'Demigod'],
+            4 => ['rank_key' => 'monarch', 'rank_title' => 'Monarch'],
+            5 => ['rank_key' => 'celestial', 'rank_title' => 'Celestial'],
+            6 => ['rank_key' => 'supreme_being', 'rank_title' => 'Supreme Being'],
+        ];
+        $levelDistribution = [];
+        foreach ($levelMap as $lvl => $cnt) {
+            $levelDistribution[] = [
+                'level'      => $lvl,
+                'rank_key'   => $levelTitles[$lvl]['rank_key'],
+                'rank_title' => $levelTitles[$lvl]['rank_title'],
+                'count'      => $cnt,
+            ];
+        }
+
+        // 5 anime dengan ulasan komunitas terbanyak & rata-rata rating komunitasnya
+        $topReviewedRows = $db->query(<<<'SQL'
+            SELECT anime_id, title, image_url, score, community_score, community_review_count
+            FROM anitrack.anime
+            WHERE community_review_count > 0
+            ORDER BY community_review_count DESC, community_score DESC NULLS LAST, anime_id ASC
+            LIMIT 5
+        SQL)->getResultArray();
+
+        foreach ($topReviewedRows as &$tr) {
+            $tr['anime_id']               = (int) $tr['anime_id'];
+            $tr['score']                  = $tr['score'] !== null ? (float) $tr['score'] : null;
+            $tr['community_score']        = $tr['community_score'] !== null ? (float) $tr['community_score'] : null;
+            $tr['community_review_count'] = (int) $tr['community_review_count'];
+        }
+        unset($tr);
+
+        // 6 aktivitas audit terbaru beserta resolusi username pelaku
+        $recentAuditRows = $db->query(<<<'SQL'
+            SELECT
+                l.id,
+                l.table_name,
+                l.operation,
+                l.row_pk,
+                l.app_user,
+                u.username AS actor_username,
+                l.changed_at
+            FROM anitrack.audit_log l
+            LEFT JOIN anitrack.app_user u
+                ON u.user_id = CASE WHEN l.app_user ~ '^[0-9]+$' THEN l.app_user::integer ELSE NULL END
+            ORDER BY l.id DESC
+            LIMIT 6
+        SQL)->getResultArray();
+
+        foreach ($recentAuditRows as &$ra) {
+            $ra['id'] = (int) $ra['id'];
+        }
+        unset($ra);
+
         $db->transCommit();
 
         return $this->respondSuccess([
@@ -71,7 +163,15 @@ class Admin extends BaseApiController
             'now_showing_count' => $nowShowingCnt,
             'upcoming_count'    => $upcomingCnt,
             'registered_users'  => $registeredUser,
-            'community'         => [
+            'users_summary'     => [
+                'total'  => $registeredUser,
+                'active' => $activeUsersCnt,
+                'admins' => $adminUsersCnt,
+            ],
+            'level_distribution' => $levelDistribution,
+            'top_reviewed_anime' => $topReviewedRows,
+            'recent_activities'  => $recentAuditRows,
+            'community'          => [
                 'total_reviews'         => (int) ($reviewStats['total_reviews'] ?? 0),
                 'visible_reviews'       => (int) ($reviewStats['visible_reviews'] ?? 0),
                 'hidden_reviews'        => (int) ($reviewStats['hidden_reviews'] ?? 0),
@@ -85,6 +185,7 @@ class Admin extends BaseApiController
                 'profile' => $openProfileReports,
                 'total'   => $openReviewReports + $openProfileReports,
             ],
+            'new_feedback_count'    => $newFeedbackCnt,
             'audit_events_24h'      => $audit24h,
             'cinema_connection'     => (new CinemaService())->getStatus(),
             'soundtrack_connection' => (new SoundtrackService())->getStatus(),
@@ -112,7 +213,7 @@ class Admin extends BaseApiController
         foreach ($rows as &$row) {
             $row['map_id']          = (int) $row['map_id'];
             $row['anime_id']        = (int) $row['anime_id'];
-            $row['cinema_movie_id'] = (int) $row['cinema_movie_id'];
+            $row['cinema_movie_id'] = $row['cinema_movie_id'] !== null ? (int) $row['cinema_movie_id'] : null;
             $row['is_featured']     = ($row['is_featured'] === true || $row['is_featured'] === 't');
             $row['version']         = (int) ($row['version'] ?? 1);
         }
@@ -134,18 +235,23 @@ class Admin extends BaseApiController
             return $this->respondError('Body request harus berupa JSON dan tidak boleh kosong.', 400);
         }
 
-        $animeId         = isset($input['anime_id']) && ctype_digit((string) $input['anime_id']) ? (int) $input['anime_id'] : 0;
-        $cinemaMovieId   = isset($input['cinema_movie_id']) && ctype_digit((string) $input['cinema_movie_id']) ? (int) $input['cinema_movie_id'] : 0;
-        $screeningStatus = strtoupper(trim((string) ($input['screening_status'] ?? 'NOW_SHOWING')));
-        $isFeatured      = ! empty($input['is_featured']);
-        $releaseNote     = isset($input['release_note']) && $input['release_note'] !== '' ? trim((string) $input['release_note']) : null;
+        $animeId          = isset($input['anime_id']) && ctype_digit((string) $input['anime_id']) ? (int) $input['anime_id'] : 0;
+        $rawCinemaMovieId = $input['cinema_movie_id'] ?? null;
+        $cinemaMovieId    = null;
+        $screeningStatus  = strtoupper(trim((string) ($input['screening_status'] ?? 'NOW_SHOWING')));
+        $isFeatured       = ! empty($input['is_featured']);
+        $releaseNote      = isset($input['release_note']) && trim((string) $input['release_note']) !== '' ? trim((string) $input['release_note']) : null;
 
         $errors = [];
         if ($animeId <= 0) {
-            $errors['anime_id'] = 'ID anime wajib berupa angka positif.';
+            $errors['anime_id'] = 'Judul anime wajib dipilih.';
         }
-        if ($cinemaMovieId <= 0) {
-            $errors['cinema_movie_id'] = 'ID film bioskop partner (cinema_movie_id) wajib berupa angka positif.';
+        if ($rawCinemaMovieId !== null && $rawCinemaMovieId !== '') {
+            if (! ctype_digit((string) $rawCinemaMovieId) || (int) $rawCinemaMovieId <= 0) {
+                $errors['cinema_movie_id'] = 'ID film bioskop (opsional) harus berupa angka positif.';
+            } else {
+                $cinemaMovieId = (int) $rawCinemaMovieId;
+            }
         }
         if (! in_array($screeningStatus, ['NOW_SHOWING', 'UPCOMING', 'ENDED'], true)) {
             $errors['screening_status'] = 'Status tayang harus salah satu dari: NOW_SHOWING, UPCOMING, atau ENDED.';
@@ -238,8 +344,22 @@ class Admin extends BaseApiController
             ? (bool) $input['is_featured']
             : ($existing['is_featured'] === true || $existing['is_featured'] === 't');
         $releaseNote = array_key_exists('release_note', $input)
-            ? ($input['release_note'] === '' ? null : trim((string) $input['release_note']))
+            ? (trim((string) $input['release_note']) === '' ? null : trim((string) $input['release_note']))
             : $existing['release_note'];
+
+        $cinemaMovieId = $existing['cinema_movie_id'] !== null ? (int) $existing['cinema_movie_id'] : null;
+        if (array_key_exists('cinema_movie_id', $input)) {
+            $rawMovie = $input['cinema_movie_id'];
+            if ($rawMovie === null || $rawMovie === '') {
+                $cinemaMovieId = null;
+            } elseif (ctype_digit((string) $rawMovie) && (int) $rawMovie > 0) {
+                $cinemaMovieId = (int) $rawMovie;
+            } else {
+                return $this->respondValidationError([
+                    'cinema_movie_id' => 'ID film bioskop (opsional) harus berupa angka positif.',
+                ]);
+            }
+        }
 
         if (! in_array($screeningStatus, ['NOW_SHOWING', 'UPCOMING', 'ENDED'], true)) {
             return $this->respondValidationError([
@@ -254,20 +374,23 @@ class Admin extends BaseApiController
             $updated = $db->query(
                 <<<'SQL'
                     UPDATE anitrack.anime_cinema_map
-                    SET screening_status = ?, is_featured = ?, release_note = ?,
+                    SET screening_status = ?, is_featured = ?, release_note = ?, cinema_movie_id = ?,
                         version = version + 1, updated_at = now()
                     WHERE map_id = ?
                     RETURNING *
                 SQL,
-                [$screeningStatus, $isFeatured ? 'true' : 'false', $releaseNote, $mapId]
+                [$screeningStatus, $isFeatured ? 'true' : 'false', $releaseNote, $cinemaMovieId, $mapId]
             )->getRowArray();
 
             $db->transCommit();
         } catch (Throwable $e) {
             $db->transRollback();
+            if (str_contains($e->getMessage(), '23505') || str_contains($e->getMessage(), 'unique')) {
+                return $this->respondError('ID film bioskop tersebut sudah digunakan pada pemetaan lain.', 409);
+            }
             log_message('error', '[Admin::updateTheatrical] ' . $e->getMessage());
 
-            return $this->respondError('Gagal memperbarui pemetaan anime bioskop.', 500);
+            return $this->respondError('Gagal memperbarui data penayangan bioskop.', 500);
         }
 
         return $this->respondSuccess($updated, 'Pemetaan anime bioskop berhasil diperbarui.');
@@ -543,6 +666,10 @@ class Admin extends BaseApiController
 
         if ($existing === null) {
             return $this->respondError('Akun pengguna tidak ditemukan.', 404);
+        }
+
+        if ((string) ($existing['role'] ?? '') === 'admin_tester') {
+            return $this->respondError('Akun Admin Tester (demo hanya baca) dilindungi dan tidak dapat diubah.', 422);
         }
 
         $role     = isset($input['role']) ? trim((string) $input['role']) : (string) $existing['role'];
@@ -999,29 +1126,45 @@ class Admin extends BaseApiController
         $params = [];
 
         if ($tableName !== '') {
-            $where[]  = 'table_name = ?';
+            $where[]  = 'l.table_name = ?';
             $params[] = $tableName;
         }
         if (in_array($operation, ['INSERT', 'UPDATE', 'DELETE'], true)) {
-            $where[]  = 'operation = ?';
+            $where[]  = 'l.operation = ?';
             $params[] = $operation;
         }
         if ($appUser !== '') {
-            $where[]  = 'app_user ILIKE ?';
+            $where[]  = '(l.app_user ILIKE ? OR u.username ILIKE ?)';
+            $params[] = '%' . $appUser . '%';
             $params[] = '%' . $appUser . '%';
         }
 
         $whereSql = $where !== [] ? 'WHERE ' . implode(' AND ', $where) : '';
         $db       = Database::connect('default');
 
-        $totalData = (int) ($db->query("SELECT COUNT(*) AS cnt FROM anitrack.audit_log {$whereSql}", $params)->getRowArray()['cnt'] ?? 0);
-        $rows      = $db->query(
+        $totalData = (int) ($db->query(
             <<<SQL
-                SELECT id, table_name, operation, row_pk, old_data, new_data,
-                       changed_by, app_user, client_ip, changed_at
-                FROM anitrack.audit_log
+                SELECT COUNT(*) AS cnt
+                FROM anitrack.audit_log l
+                LEFT JOIN anitrack.app_user u
+                    ON u.user_id = CASE WHEN l.app_user ~ '^[0-9]+$' THEN l.app_user::integer ELSE NULL END
                 {$whereSql}
-                ORDER BY id DESC
+            SQL,
+            $params
+        )->getRowArray()['cnt'] ?? 0);
+
+        $rows = $db->query(
+            <<<SQL
+                SELECT
+                    l.id, l.table_name, l.operation, l.row_pk,
+                    l.old_data, l.new_data, l.changed_by, l.app_user,
+                    u.username AS actor_username,
+                    l.client_ip, l.changed_at
+                FROM anitrack.audit_log l
+                LEFT JOIN anitrack.app_user u
+                    ON u.user_id = CASE WHEN l.app_user ~ '^[0-9]+$' THEN l.app_user::integer ELSE NULL END
+                {$whereSql}
+                ORDER BY l.id DESC
                 LIMIT ? OFFSET ?
             SQL,
             array_merge($params, [$perPage, $offset])

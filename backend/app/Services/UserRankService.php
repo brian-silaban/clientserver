@@ -49,8 +49,8 @@ class UserRankService
     {
         $xp = max(0, $xp);
 
-        // Akun Admin otomatis menyandang gelar tertinggi (Lv. 6 Supreme Being)
-        if ($role === 'admin') {
+        // Akun Admin & Admin Tester menyandang gelar tertinggi (Lv. 6 Supreme Being)
+        if ($role === 'admin' || $role === 'admin_tester') {
             $top = self::TIERS[5];
 
             return [

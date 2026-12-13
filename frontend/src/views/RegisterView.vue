@@ -1,7 +1,7 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { UserPlus } from 'lucide-vue-next';
+import { UserPlus, Eye, EyeOff } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import AuthCharacterStage from '@/components/AuthCharacterStage.vue';
@@ -22,6 +22,7 @@ const form = reactive({
 
 const errorMsg = ref('');
 const fieldErrors = ref({});
+const showPassword = ref(false);
 
 async function handleSubmit() {
   errorMsg.value = '';
@@ -80,7 +81,7 @@ async function handleSubmit() {
               v-model="form.username"
               type="text"
               required
-              placeholder="contoh: anicine_medan"
+              placeholder="contoh: haibara_ai"
               class="input-field"
             />
             <p v-if="fieldErrors.username" class="mt-1 text-xs text-crimson">{{ fieldErrors.username }}</p>
@@ -106,15 +107,27 @@ async function handleSubmit() {
           <label for="reg-password" class="mb-1.5 block text-xs font-semibold text-ink-heading">
             Kata Sandi * (minimal 8 karakter)
           </label>
-          <input
-            id="reg-password"
-            v-model="form.password"
-            type="password"
-            minlength="8"
-            required
-            placeholder="Minimal 8 karakter"
-            class="input-field"
-          />
+          <div class="relative">
+            <input
+              id="reg-password"
+              v-model="form.password"
+              :type="showPassword ? 'text' : 'password'"
+              minlength="8"
+              required
+              placeholder="Minimal 8 karakter"
+              class="input-field !pr-11"
+            />
+            <button
+              type="button"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-white/10 hover:text-white"
+              :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+              :title="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+              @click="showPassword = !showPassword"
+            >
+              <EyeOff v-if="showPassword" class="h-4 w-4" :stroke-width="1.75" />
+              <Eye v-else class="h-4 w-4" :stroke-width="1.75" />
+            </button>
+          </div>
           <p v-if="fieldErrors.password" class="mt-1 text-xs text-crimson">{{ fieldErrors.password }}</p>
         </div>
 

@@ -17,6 +17,8 @@ import {
   Sparkles,
   Upload,
   Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-vue-next';
 import { http } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -72,6 +74,11 @@ const passwordForm = reactive({
   current_password: '',
   new_password: '',
   new_password_confirm: '',
+});
+const showPasswordFields = reactive({
+  current: false,
+  next: false,
+  confirm: false,
 });
 const passwordErrors = ref({});
 
@@ -474,6 +481,7 @@ onMounted(loadAll);
             <div class="flex w-full flex-col gap-2">
               <button
                 type="button"
+                v-tester-lock
                 class="btn-secondary w-full !py-2 text-xs"
                 @click="fileInputRef?.click()"
               >
@@ -484,6 +492,7 @@ onMounted(loadAll);
               <button
                 v-if="selectedFile"
                 type="button"
+                v-tester-lock
                 class="btn-primary w-full !py-2 text-xs"
                 :disabled="uploadingAvatar"
                 @click="uploadAvatar"
@@ -495,6 +504,7 @@ onMounted(loadAll);
               <button
                 v-if="user.avatar_url"
                 type="button"
+                v-tester-lock
                 class="btn-secondary w-full !py-2 text-xs text-crimson hover:bg-crimson-soft/40"
                 :disabled="deletingAvatar"
                 @click="deleteAvatar"
@@ -580,7 +590,7 @@ onMounted(loadAll);
             </div>
 
             <div class="flex justify-end pt-2">
-              <button type="submit" class="btn-primary" :disabled="savingProfile">
+              <button type="submit" v-tester-lock class="btn-primary" :disabled="savingProfile">
                 <Save class="h-4 w-4" :stroke-width="1.75" />
                 {{ savingProfile ? 'Menyimpan...' : 'Simpan Perubahan Profil' }}
               </button>
@@ -609,13 +619,25 @@ onMounted(loadAll);
           <form class="mt-5 space-y-4" @submit.prevent="savePassword">
             <div>
               <label class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi Saat Ini *</label>
-              <input
-                v-model="passwordForm.current_password"
-                type="password"
-                required
-                autocomplete="current-password"
-                class="input-field"
-              />
+              <div class="relative">
+                <input
+                  v-model="passwordForm.current_password"
+                  :type="showPasswordFields.current ? 'text' : 'password'"
+                  required
+                  autocomplete="current-password"
+                  class="input-field !pr-11"
+                />
+                <button
+                  type="button"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-white/10 hover:text-white"
+                  :aria-label="showPasswordFields.current ? 'Sembunyikan kata sandi saat ini' : 'Lihat kata sandi saat ini'"
+                  :title="showPasswordFields.current ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                  @click="showPasswordFields.current = !showPasswordFields.current"
+                >
+                  <EyeOff v-if="showPasswordFields.current" class="h-4 w-4" :stroke-width="1.75" />
+                  <Eye v-else class="h-4 w-4" :stroke-width="1.75" />
+                </button>
+              </div>
               <p v-if="passwordErrors.current_password" class="mt-1 text-xs text-crimson">
                 {{ passwordErrors.current_password }}
               </p>
@@ -623,14 +645,26 @@ onMounted(loadAll);
 
             <div>
               <label class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi Baru (Min. 8 Karakter) *</label>
-              <input
-                v-model="passwordForm.new_password"
-                type="password"
-                required
-                minlength="8"
-                autocomplete="new-password"
-                class="input-field"
-              />
+              <div class="relative">
+                <input
+                  v-model="passwordForm.new_password"
+                  :type="showPasswordFields.next ? 'text' : 'password'"
+                  required
+                  minlength="8"
+                  autocomplete="new-password"
+                  class="input-field !pr-11"
+                />
+                <button
+                  type="button"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-white/10 hover:text-white"
+                  :aria-label="showPasswordFields.next ? 'Sembunyikan kata sandi baru' : 'Lihat kata sandi baru'"
+                  :title="showPasswordFields.next ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                  @click="showPasswordFields.next = !showPasswordFields.next"
+                >
+                  <EyeOff v-if="showPasswordFields.next" class="h-4 w-4" :stroke-width="1.75" />
+                  <Eye v-else class="h-4 w-4" :stroke-width="1.75" />
+                </button>
+              </div>
               <p v-if="passwordErrors.new_password" class="mt-1 text-xs text-crimson">
                 {{ passwordErrors.new_password }}
               </p>
@@ -638,21 +672,33 @@ onMounted(loadAll);
 
             <div>
               <label class="mb-1 block text-xs font-semibold text-ink-muted">Konfirmasi Kata Sandi Baru *</label>
-              <input
-                v-model="passwordForm.new_password_confirm"
-                type="password"
-                required
-                minlength="8"
-                autocomplete="new-password"
-                class="input-field"
-              />
+              <div class="relative">
+                <input
+                  v-model="passwordForm.new_password_confirm"
+                  :type="showPasswordFields.confirm ? 'text' : 'password'"
+                  required
+                  minlength="8"
+                  autocomplete="new-password"
+                  class="input-field !pr-11"
+                />
+                <button
+                  type="button"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-white/10 hover:text-white"
+                  :aria-label="showPasswordFields.confirm ? 'Sembunyikan konfirmasi kata sandi' : 'Lihat konfirmasi kata sandi'"
+                  :title="showPasswordFields.confirm ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                  @click="showPasswordFields.confirm = !showPasswordFields.confirm"
+                >
+                  <EyeOff v-if="showPasswordFields.confirm" class="h-4 w-4" :stroke-width="1.75" />
+                  <Eye v-else class="h-4 w-4" :stroke-width="1.75" />
+                </button>
+              </div>
               <p v-if="passwordErrors.new_password_confirm" class="mt-1 text-xs text-crimson">
                 {{ passwordErrors.new_password_confirm }}
               </p>
             </div>
 
             <div class="flex justify-end pt-2">
-              <button type="submit" class="btn-primary" :disabled="savingPassword">
+              <button type="submit" v-tester-lock class="btn-primary" :disabled="savingPassword">
                 <KeyRound class="h-4 w-4" :stroke-width="1.75" />
                 {{ savingPassword ? 'Memperbarui...' : 'Perbarui Kata Sandi' }}
               </button>

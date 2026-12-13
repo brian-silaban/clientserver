@@ -27,6 +27,7 @@ import NavbarChibiChase from '@/components/NavbarChibiChase.vue';
 import SantaHat from '@/components/seasonal/SantaHat.vue';
 import SeasonalSnowfall from '@/components/seasonal/SeasonalSnowfall.vue';
 import NavbarFestiveLights from '@/components/seasonal/NavbarFestiveLights.vue';
+import FloatingFeedbackWidget from '@/components/FloatingFeedbackWidget.vue';
 import { isChristmasSeason } from '@/utils/seasonal';
 
 const auth = useAuthStore();
@@ -134,7 +135,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-charcoal text-ink-body">
+  <div
+    class="flex min-h-screen flex-col bg-charcoal text-ink-body"
+    :class="{ 'is-festive-christmas': isFestive }"
+  >
     <SeasonalSnowfall v-if="isFestive" />
 
     <!-- Navigasi GPU-Only (Tinggi & lebar konten tetap, hanya transisi opacity & transform agar 60fps mulus) -->
@@ -507,6 +511,14 @@ onBeforeUnmount(() => {
       </div>
     </Transition>
 
+    <!-- Banner Tipis Mode Admin Tester -->
+    <div
+      v-if="auth.isTester"
+      class="border-b border-ambercine/30 bg-ambercine/15 px-4 py-2 text-center text-xs text-amber-200"
+    >
+      <strong>Mode Admin Tester (Hanya Baca)</strong> — Seluruh tampilan dapat dilihat, namun fitur tambah/ubah/hapus dinonaktifkan.
+    </div>
+
     <!-- Konten Utama dengan Transisi Halaman Halus -->
     <main class="flex-1 bg-charcoal">
       <RouterView v-slot="{ Component, route: currentRoute }">
@@ -536,5 +548,8 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </footer>
+
+    <!-- Tombol Bulat Melayang Masukan & Saran (Kanan Bawah, Tanpa Wajib Login) -->
+    <FloatingFeedbackWidget />
   </div>
 </template>

@@ -14,7 +14,7 @@ defineProps({
 <template>
   <RouterLink
     :to="`/anime/${anime.anime_id}`"
-    class="card-lift group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
+    class="card-lift snow-cap-poster group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson"
   >
     <!-- Poster Rasio 2:3 dengan Gradient Scrim -->
     <div class="relative aspect-[2/3] w-full overflow-hidden bg-charcoal">

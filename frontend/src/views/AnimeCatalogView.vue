@@ -418,8 +418,8 @@ onMounted(() => {
         <div
           v-for="(anime, idx) in items"
           :key="anime.anime_id"
-          class="stagger-card h-full"
-          :style="{ '--stagger-i': Math.min(idx, 9) }"
+          v-reveal="(idx % 5) * 40"
+          class="h-full"
         >
           <AnimeCard :anime="anime" />
         </div>

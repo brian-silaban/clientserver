@@ -78,6 +78,24 @@ export async function apiRequest(path, options = {}) {
   const upperMethod = String(method).toUpperCase();
   const isMutation = upperMethod !== 'GET' && upperMethod !== 'HEAD';
   const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+
+  // Pengaman lapis frontend: blokir semua request tulis bila sesi aktif adalah Admin Tester (hanya baca)
+  if (isMutation && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) {
+    try {
+      const rawUser = localStorage.getItem('anicine_auth_user');
+      const parsedUser = rawUser ? JSON.parse(rawUser) : null;
+      if (parsedUser && (parsedUser.role === 'admin_tester' || parsedUser.is_readonly)) {
+        throw new ApiError(
+          'Anda hanya tester (hanya baca). Aksi menambah, mengubah, atau menghapus data dinonaktifkan.',
+          403
+        );
+      }
+    } catch (err) {
+      if (err instanceof ApiError) {
+        throw err;
+      }
+    }
+  }
   const canUseCache =
     upperMethod === 'GET' &&
     !forceRefresh &&

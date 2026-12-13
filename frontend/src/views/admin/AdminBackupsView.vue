@@ -69,7 +69,7 @@ onMounted(loadBackups);
         </h1>
       </div>
 
-      <button type="button" class="btn-primary" :disabled="runningBackup" @click="triggerBackup">
+      <button type="button" v-tester-lock class="btn-primary" :disabled="runningBackup" @click="triggerBackup">
         <Plus class="h-4 w-4" :stroke-width="1.75" />
         {{ runningBackup ? 'Membuat Cadangan...' : 'Buat Cadangan Sekarang' }}
       </button>

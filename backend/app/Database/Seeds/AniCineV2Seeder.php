@@ -67,6 +67,18 @@ class AniCineV2Seeder extends BasePostgresSeeder
             '2004-08-20'
         );
 
+        $this->seedDemoAccount(
+            'AdminTester',
+            'tester@anicine.local',
+            'Tester#AniCine2026',
+            'admin_tester',
+            'Male',
+            'Medan, Sumatera Utara',
+            '2000-01-01',
+            null,
+            'Akun peninjau resmi AniCine (Mode Hanya Baca untuk demo dan evaluasi).'
+        );
+
         $this->seedAnimeCinemaMappings();
         $this->seedDemoWatchlist($memberUserId);
         $this->seedLegalStreamingLinks();

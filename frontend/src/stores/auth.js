@@ -13,7 +13,9 @@ export const useAuthStore = defineStore('auth', () => {
   const loading = ref(false);
 
   const isAuthenticated = computed(() => Boolean(token.value && user.value));
-  const isAdmin = computed(() => user.value?.role === 'admin');
+  const isTester = computed(() => user.value?.role === 'admin_tester' || Boolean(user.value?.is_readonly));
+  const isFullAdmin = computed(() => user.value?.role === 'admin');
+  const isAdmin = computed(() => isFullAdmin.value || isTester.value);
   const displayName = computed(() => user.value?.username || 'Pengguna');
 
   function loadStoredUser() {
@@ -99,6 +101,8 @@ export const useAuthStore = defineStore('auth', () => {
     loading,
     isAuthenticated,
     isAdmin,
+    isFullAdmin,
+    isTester,
     displayName,
     login,
     register,

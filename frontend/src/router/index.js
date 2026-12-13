@@ -112,6 +112,12 @@ const routes = [
         meta: { title: 'Laporan Pengguna | Admin AniCine' },
       },
       {
+        path: 'feedback',
+        name: 'admin-feedback',
+        component: () => import('@/views/admin/AdminFeedbackView.vue'),
+        meta: { title: 'Masukan & Saran | Admin AniCine' },
+      },
+      {
         path: 'streaming',
         name: 'admin-streaming',
         component: () => import('@/views/admin/AdminStreamingView.vue'),

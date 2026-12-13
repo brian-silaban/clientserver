@@ -158,8 +158,8 @@ onMounted(loadTheatrical);
         <section
           v-for="(movie, idx) in filteredMovies"
           :key="movie.anime_id"
-          class="stagger-card grid gap-6 rounded-2xl border border-white/10 bg-charcoal-elevated p-5 transition-[border-color,transform] duration-200 hover:border-white/20 sm:p-6 lg:grid-cols-12"
-          :style="{ '--stagger-i': Math.min(idx, 6) }"
+          v-reveal="Math.min(idx, 4) * 55"
+          class="snow-cap-card grid gap-6 rounded-2xl border border-white/10 bg-charcoal-elevated p-5 transition-[border-color,transform] duration-200 hover:border-white/20 sm:p-6 lg:grid-cols-12"
         >
           <!-- Info Film Anime -->
           <div class="flex flex-col gap-5 sm:flex-row lg:col-span-5">
@@ -240,9 +240,10 @@ onMounted(loadTheatrical);
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <article
-            v-for="venue in groupedMedanCinemas"
+            v-for="(venue, vIdx) in groupedMedanCinemas"
             :key="venue.cinemaName"
-            class="card-lift rounded-2xl border border-white/10 bg-charcoal-elevated p-5"
+            v-reveal="(vIdx % 3) * 50"
+            class="card-lift snow-cap-card rounded-2xl border border-white/10 bg-charcoal-elevated p-5"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2">

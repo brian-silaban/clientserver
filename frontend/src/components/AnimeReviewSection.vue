@@ -481,6 +481,7 @@ onMounted(loadReviews);
             </button>
             <button
               type="button"
+              v-tester-lock
               class="btn-secondary !px-3 !py-1.5 text-xs text-crimson hover:bg-crimson-soft/40"
               :disabled="deleting"
               @click="deleteMyReview(myReview)"
@@ -586,7 +587,7 @@ onMounted(loadReviews);
             >
               Batal
             </button>
-            <button type="submit" class="btn-primary !py-2 text-xs" :disabled="submitting">
+            <button type="submit" v-tester-lock class="btn-primary !py-2 text-xs" :disabled="submitting">
               <Send class="h-3.5 w-3.5" :stroke-width="1.75" />
               {{ submitting ? 'Menyimpan...' : myReview ? 'Simpan Perubahan' : 'Kirim Ulasan' }}
             </button>
@@ -716,6 +717,7 @@ onMounted(loadReviews);
         <div class="mt-3.5 flex flex-wrap items-center gap-2">
           <button
             type="button"
+            v-tester-lock
             class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors tabular-nums"
             :class="
               item.is_helpful_by_me
@@ -804,6 +806,7 @@ onMounted(loadReviews);
                 <button
                   v-if="auth.isAuthenticated && (Number(rep.user_id) === Number(auth.user?.user_id) || auth.isAdmin)"
                   type="button"
+                  v-tester-lock
                   class="rounded p-1 text-ink-muted transition-colors hover:bg-crimson-soft/40 hover:text-crimson"
                   title="Hapus balasan"
                   @click="removeReply(item, rep)"
@@ -832,6 +835,7 @@ onMounted(loadReviews);
             </div>
             <button
               type="submit"
+              v-tester-lock
               class="btn-primary shrink-0 !px-3.5 !py-2 text-xs"
               :disabled="replySubmitting[item.review_id] || !String(replyDrafts[item.review_id] || '').trim()"
             >
@@ -943,7 +947,7 @@ onMounted(loadReviews);
                 <button type="button" class="btn-secondary !py-2 text-xs" @click="closeReportModal">
                   Batal
                 </button>
-                <button type="submit" class="btn-primary !py-2 text-xs" :disabled="reportModal.submitting">
+                <button type="submit" v-tester-lock class="btn-primary !py-2 text-xs" :disabled="reportModal.submitting">
                   <Flag class="h-3.5 w-3.5" :stroke-width="1.75" />
                   {{ reportModal.submitting ? 'Mengirim...' : 'Kirim Laporan' }}
                 </button>

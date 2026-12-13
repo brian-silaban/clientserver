@@ -122,7 +122,7 @@ onMounted(loadHomeData);
             <article
               v-for="(item, idx) in nowShowingList"
               :key="item.anime_id"
-              class="card-lift stagger-card group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated"
+              class="card-lift snow-cap-poster stagger-card group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-charcoal-elevated"
               :style="{ '--stagger-i': Math.min(idx, 6) }"
             >
               <RouterLink :to="`/anime/${item.anime_id}`" class="relative block aspect-[2/3] overflow-hidden bg-black">
@@ -245,10 +245,11 @@ onMounted(loadHomeData);
 
       <div v-else class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
         <RouterLink
-          v-for="item in upcomingList"
+          v-for="(item, uIdx) in upcomingList"
           :key="item.anime_id"
+          v-reveal="(uIdx % 5) * 45"
           :to="`/anime/${item.anime_id}`"
-          class="card-lift group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated hover:!border-ambercine/60"
+          class="card-lift snow-cap-poster group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-charcoal-elevated hover:!border-ambercine/60"
         >
           <div>
             <div class="relative aspect-[2/3] overflow-hidden bg-charcoal">

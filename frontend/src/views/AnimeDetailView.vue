@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted, watch } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import {
   ArrowLeft,
@@ -37,6 +37,46 @@ const loading = ref(true);
 const errorMsg = ref('');
 const activeTab = ref('overview');
 const soundtrackCount = ref(null);
+const visitedTabs = reactive({
+  soundtrack: false,
+  reviews: false,
+});
+const recsSentinelRef = ref(null);
+const recsReady = ref(false);
+let recsObserver = null;
+
+function setupRecsLazyObserver() {
+  recsObserver?.disconnect();
+  recsReady.value = false;
+
+  if (typeof IntersectionObserver === 'undefined') {
+    recsReady.value = true;
+    return;
+  }
+
+  nextTick(() => {
+    const el = recsSentinelRef.value;
+    if (!el) {
+      recsReady.value = true;
+      return;
+    }
+    recsObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          recsReady.value = true;
+          recsObserver?.disconnect();
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+    recsObserver.observe(el);
+  });
+}
+
+watch(activeTab, (tab) => {
+  if (tab === 'soundtrack') visitedTabs.soundtrack = true;
+  if (tab === 'reviews') visitedTabs.reviews = true;
+});
 
 // State Watchlist Pribadi
 const inWatchlist = ref(false);
@@ -60,9 +100,12 @@ async function loadDetail() {
   errorMsg.value = '';
   activeTab.value = 'overview';
   soundtrackCount.value = null;
+  visitedTabs.soundtrack = false;
+  visitedTabs.reviews = false;
   try {
     const res = await http.get(`/anime/${route.params.id}`);
     anime.value = res.data;
+    setupRecsLazyObserver();
 
     if (auth.isAuthenticated) {
       await loadWatchlistEntry(Number(route.params.id));
@@ -145,6 +188,9 @@ function handleWatchlistScoreSynced(newRating) {
 
 watch(() => route.params.id, loadDetail);
 onMounted(loadDetail);
+onBeforeUnmount(() => {
+  recsObserver?.disconnect();
+});
 </script>
 
 <template>
@@ -327,13 +373,15 @@ onMounted(loadDetail);
             </section>
 
             <!-- Pemutar Trailer Resmi YouTube -->
-            <AnimeTrailerPlayer
-              :anime-title="anime.title"
-              :youtube-id="anime.trailer_youtube_id"
-            />
+            <div v-reveal>
+              <AnimeTrailerPlayer
+                :anime-title="anime.title"
+                :youtube-id="anime.trailer_youtube_id"
+              />
+            </div>
 
             <!-- Panel Interaksi Watchlist (Wajib Login) -->
-            <div class="ticket-card p-5 sm:p-6">
+            <div v-reveal="60" class="ticket-card p-5 sm:p-6">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <Bookmark class="h-4 w-4 text-crimson" :stroke-width="1.75" />
@@ -392,13 +440,14 @@ onMounted(loadDetail);
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 pt-1 sm:col-span-12">
-                  <button type="submit" class="btn-primary" :disabled="savingWatchlist">
+                  <button type="submit" v-tester-lock class="btn-primary" :disabled="savingWatchlist">
                     <Bookmark class="h-4 w-4" :stroke-width="1.75" />
                     {{ inWatchlist ? 'Perbarui Watchlist' : 'Simpan ke Watchlist' }}
                   </button>
                   <button
                     v-if="inWatchlist"
                     type="button"
+                    v-tester-lock
                     class="btn-secondary text-crimson hover:bg-crimson-soft/40"
                     :disabled="savingWatchlist"
                     @click="removeWatchlist"
@@ -416,16 +465,24 @@ onMounted(loadDetail);
             <AnimeCharactersGrid :characters="anime.characters || []" />
           </div>
 
-          <!-- Tab 3: Soundtrack Anime (API BelakangLayar Khusus Anime) -->
-          <div v-show="activeTab === 'soundtrack'" :class="{ 'tab-panel-in': activeTab === 'soundtrack' }">
+          <!-- Tab 3: Soundtrack Anime (Lazy Load saat tab dibuka pertama kali) -->
+          <div
+            v-if="visitedTabs.soundtrack"
+            v-show="activeTab === 'soundtrack'"
+            :class="{ 'tab-panel-in': activeTab === 'soundtrack' }"
+          >
             <AnimeSoundtrackSection
               :anime-id="anime.anime_id"
               @loaded="soundtrackCount = $event"
             />
           </div>
 
-          <!-- Tab 4: Rating & Ulasan Komunitas -->
-          <div v-show="activeTab === 'reviews'" :class="{ 'tab-panel-in': activeTab === 'reviews' }">
+          <!-- Tab 4: Rating & Ulasan Komunitas (Lazy Load saat tab dibuka pertama kali) -->
+          <div
+            v-if="visitedTabs.reviews"
+            v-show="activeTab === 'reviews'"
+            :class="{ 'tab-panel-in': activeTab === 'reviews' }"
+          >
             <AnimeReviewSection
               :anime-id="anime.anime_id"
               @summary-updated="handleSummaryUpdated"
@@ -455,7 +512,7 @@ onMounted(loadDetail);
           />
 
           <!-- 2. Jadwal Tayang Bioskop Medan -->
-          <div class="space-y-3">
+          <div v-reveal class="space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="font-display text-lg font-bold text-ink-heading">
                 Jadwal Bioskop Medan
@@ -493,11 +550,15 @@ onMounted(loadDetail);
             </div>
           </div>
 
-          <!-- 3. Rekomendasi Anime Serupa (di bawah Jadwal Bioskop agar tetap terlihat meski ulasan panjang) -->
-          <AnimeRecommendationsStrip
-            :recommendations="anime.recommendations || []"
-            variant="sidebar"
-          />
+          <!-- 3. Rekomendasi Anime Serupa (Lazy Render saat mendekati viewport + Scroll Reveal) -->
+          <div ref="recsSentinelRef" v-reveal="80">
+            <AnimeRecommendationsStrip
+              v-if="recsReady"
+              :recommendations="anime.recommendations || []"
+              variant="sidebar"
+            />
+            <div v-else class="h-48 animate-pulse rounded-2xl bg-charcoal-elevated" />
+          </div>
         </div>
       </div>
     </template>

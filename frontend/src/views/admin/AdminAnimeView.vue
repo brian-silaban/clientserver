@@ -1,9 +1,10 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
-import { Search, Plus, Pencil, Trash2, X, ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { Search, Plus, Pencil, Trash2, X, ChevronLeft, ChevronRight, UsersRound } from 'lucide-vue-next';
 import { http } from '@/api/http';
 import { useToastStore } from '@/stores/toast';
 import { useConfirmStore } from '@/stores/confirm';
+import AdminCharacterManagerModal from '@/components/admin/AdminCharacterManagerModal.vue';
 
 const toast = useToastStore();
 const confirmDialog = useConfirmStore();
@@ -19,6 +20,7 @@ const modalOpen = ref(false);
 const editingId = ref(null);
 const saving = ref(false);
 const formErrors = ref({});
+const characterTargetAnime = ref(null);
 
 const form = reactive({
   title: '',
@@ -239,12 +241,22 @@ onMounted(() => {
               <td class="px-4 py-3 font-mono text-xs text-ink-muted tabular-nums">v{{ row.version }}</td>
               <td class="px-4 py-3 text-right">
                 <div class="inline-flex gap-1.5">
+                  <button
+                    type="button"
+                    class="btn-secondary !px-2.5 !py-1.5 text-xs"
+                    title="Kelola karakter dan pengisi suara"
+                    @click="characterTargetAnime = row"
+                  >
+                    <UsersRound class="h-3.5 w-3.5 text-ambercine" :stroke-width="1.75" />
+                    Karakter
+                  </button>
                   <button type="button" class="btn-secondary !px-2.5 !py-1.5 text-xs" @click="openEditModal(row)">
                     <Pencil class="h-3.5 w-3.5" :stroke-width="1.75" />
                     Edit
                   </button>
                   <button
                     type="button"
+                    v-tester-lock
                     class="btn-secondary !px-2.5 !py-1.5 text-xs text-crimson hover:bg-crimson-soft/40"
                     @click="deleteAnime(row)"
                   >
@@ -389,12 +401,19 @@ onMounted(() => {
 
           <div class="flex justify-end gap-2 border-t border-white/10 pt-4">
             <button type="button" class="btn-secondary" @click="modalOpen = false">Batal</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
+            <button type="submit" v-tester-lock class="btn-primary" :disabled="saving">
               {{ saving ? 'Menyimpan...' : 'Simpan Data' }}
             </button>
           </div>
         </form>
       </div>
     </div>
+
+    <!-- Modal Kelola Karakter & Pengisi Suara -->
+    <AdminCharacterManagerModal
+      v-if="characterTargetAnime"
+      :anime="characterTargetAnime"
+      @close="characterTargetAnime = null"
+    />
   </div>
 </template>
