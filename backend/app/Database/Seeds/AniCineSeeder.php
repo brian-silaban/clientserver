@@ -28,6 +28,7 @@ class AniCineSeeder extends Seeder
 
         $this->call('AnitrackSeeder');
         $this->call('AniCineV2Seeder');
+        $this->call('DummyCommunityReviewsSeeder');
 
         if (is_cli() && ! $this->silent) {
             CLI::write('=== Selesai! Database db_anitrack siap digunakan. ===', 'green');

@@ -518,19 +518,21 @@ onBeforeUnmount(() => {
 
     <!-- Footer Editorial Gelap -->
     <footer class="border-t border-white/10 bg-charcoal">
-      <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-        <div>
+      <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-ink-muted lg:flex-row lg:items-center lg:justify-between sm:px-6 lg:px-8">
+        <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-2">
           <span class="font-display text-sm font-bold text-white">
             <span class="text-crimson">Ani</span>Cine
           </span>
-          <span class="ml-2">Daftar Anime, Ulasan Komunitas &amp; Panduan Bioskop Medan.</span>
+          <span class="text-pretty leading-relaxed">
+            Daftar Anime, Ulasan Komunitas &amp; Panduan Bioskop&nbsp;Medan.
+          </span>
         </div>
-        <div class="flex flex-wrap items-center gap-4">
-          <RouterLink to="/anime" class="hover:text-rose-400">Daftar Anime</RouterLink>
-          <RouterLink to="/bioskop" class="hover:text-rose-400">Tayang di Medan</RouterLink>
-          <RouterLink to="/soundtrack" class="hover:text-rose-400">Soundtrack Anime</RouterLink>
-          <RouterLink to="/about" class="hover:text-rose-400">Tentang</RouterLink>
-          <span class="text-[11px] text-stone-500">&copy; 2026 AniCine &middot; Medan</span>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <RouterLink to="/anime" class="whitespace-nowrap hover:text-rose-400">Daftar Anime</RouterLink>
+          <RouterLink to="/bioskop" class="whitespace-nowrap hover:text-rose-400">Tayang di Medan</RouterLink>
+          <RouterLink to="/soundtrack" class="whitespace-nowrap hover:text-rose-400">Soundtrack Anime</RouterLink>
+          <RouterLink to="/about" class="whitespace-nowrap hover:text-rose-400">Tentang</RouterLink>
+          <span class="whitespace-nowrap text-[11px] text-stone-500">&copy; 2026 AniCine &middot; Medan</span>
         </div>
       </div>
     </footer>
