@@ -6,6 +6,7 @@ import {
   Compass,
   Clapperboard,
   Music,
+  Info,
   Bookmark,
   ChevronDown,
   Search,
@@ -49,6 +50,7 @@ const isHomeActive = computed(() => route.name === 'home');
 const isCatalogActive = computed(() => route.name === 'anime-catalog' || route.name === 'anime-detail');
 const isCinemaActive = computed(() => route.name === 'cinema-schedule');
 const isSoundtrackActive = computed(() => route.name === 'soundtrack-catalog');
+const isAboutActive = computed(() => route.name === 'about');
 
 let scrollRafId = null;
 
@@ -235,6 +237,20 @@ onBeforeUnmount(() => {
                 <Music class="h-4 w-4" :stroke-width="1.75" />
                 Soundtrack
               </RouterLink>
+
+              <RouterLink
+                to="/about"
+                class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors"
+                :class="
+                  isAboutActive
+                    ? 'bg-crimson/20 text-rose-400 font-semibold'
+                    : 'text-stone-200 hover:bg-white/10 hover:text-white'
+                "
+                @click="closeDropdowns"
+              >
+                <Info class="h-4 w-4" :stroke-width="1.75" />
+                Tentang
+              </RouterLink>
             </nav>
           </div>
 
@@ -419,6 +435,14 @@ onBeforeUnmount(() => {
           >
             <Music class="h-4 w-4 text-stone-400" :stroke-width="1.75" />
             Soundtrack Anime
+          </RouterLink>
+          <RouterLink
+            to="/about"
+            class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-white/10"
+            @click="mobileMenuOpen = false"
+          >
+            <Info class="h-4 w-4 text-stone-400" :stroke-width="1.75" />
+            Tentang
           </RouterLink>
 
           <div class="mt-2 border-t border-white/10 pt-2">
